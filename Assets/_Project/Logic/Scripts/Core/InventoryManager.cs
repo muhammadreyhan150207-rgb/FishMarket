@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,37 +10,61 @@ public class InventoryManager : MonoBehaviour
     public List<FishData> caughtFishes = new List<FishData>();
     public int maxCapacity = 10;
 
+    public event Action OnInventoryChanged;
+
     private void Awake()
     {
         if (Instance == null)
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            EnsureSlotCount();
         }
-        else
+        else if (Instance != this)
         {
             Destroy(gameObject);
         }
     }
 
+    public void EnsureSlotCount()
+    {
+        while (caughtFishes.Count < maxCapacity)
+            caughtFishes.Add(null);
+
+        if (caughtFishes.Count > maxCapacity)
+            caughtFishes.RemoveRange(maxCapacity, caughtFishes.Count - maxCapacity);
+    }
+
     public bool AddFish(FishData fish)
     {
-        if (caughtFishes.Count >= maxCapacity)
+        if (fish == null) return false;
+        EnsureSlotCount();
+
+        for (int i = 0; i < maxCapacity; i++)
         {
-            Debug.LogWarning("[INVENTORY] Tas Penuh! Tidak bisa menyimpan ikan lagi.");
-            return false;
+            if (caughtFishes[i] == null)
+            {
+                caughtFishes[i] = fish;
+                Debug.Log($"[INVENTORY] Berhasil menangkap: {fish.fishName} ({fish.rarity})!");
+                OnInventoryChanged?.Invoke();
+                return true;
+            }
         }
 
-        caughtFishes.Add(fish);
-        Debug.Log($"[INVENTORY] Berhasil menangkap: {fish.fishName} ({fish.rarity})!");
+        Debug.LogWarning("[INVENTORY] Tas Penuh! Tidak bisa menyimpan ikan lagi.");
+        return false;
+    }
+
+    public bool RemoveFish(FishData fish)
+    {
+        if (fish == null) return false;
+        int index = caughtFishes.IndexOf(fish);
+        if (index < 0) return false;
+
+        caughtFishes[index] = null;
+        OnInventoryChanged?.Invoke();
         return true;
     }
 
-    public void RemoveFish(FishData fish)
-    {
-        if (caughtFishes.Contains(fish))
-        {
-            caughtFishes.Remove(fish);
-        }
-    }
+    public void NotifyChanged() => OnInventoryChanged?.Invoke();
 }

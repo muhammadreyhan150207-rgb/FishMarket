@@ -9,68 +9,97 @@ public class CircularFishingMinigame : MonoBehaviour
     public enum FishingState
     {
         Idle,
-        WaitingForBite, 
-        FishHooked,     
-        MinigameActive, 
+        WaitingForBite,
+        FishHooked,
+        MinigameActive,
         Success,
         Failed
     }
 
     [Header("UI References")]
     public GameObject minigamePanel;
-    public RectTransform circularTrack; 
-    public RectTransform catchZone;     
-    public RectTransform fishIcon;      
+    public RectTransform circularTrack;
+    public RectTransform catchZone;
+    public RectTransform fishIcon;
     public Image progressBarImage;
 
+    [Header("World Space Catch Feed (Atas Kepala Player)")]
+    public PlayerCatchFeed playerCatchFeed;
+
     [Header("Fish Database & Spawn Rates")]
-    public List<FishData> allFishList; // Taruh asset FishData kamu di Inspector
-    
+    public List<FishData> allFishList;
+
     [Range(0f, 100f)] public float commonChance = 80f;
     [Range(0f, 100f)] public float rareChance = 50f;
     [Range(0f, 100f)] public float uniqueChance = 10f;
 
-    [Header("Success UI Panel (Congrats Popup)")]
-    public GameObject successPanel;          // Panel pop-up hasil tangkapan
-    public TMP_Text txtFishName;             // Text untuk Teks Congrats & Nama Ikan
-    public Image imgCaughtFishSprite;        // Image untuk Menampilkan Gambar Ikan
-    private FishData caughtFishResult;       // Menampung data ikan yang didapat
-
     [Header("Track Settings")]
-    public float trackPadding = 10f; 
+    public float trackPadding = 10f;
 
     [Header("Fish Movement Settings")]
-    public float slowSpeed = 40f;
-    public float fastSpeed = 180f;
-    public float directionChangeInterval = 0.8f;
+    public float baseFishSpeed = 75f;
+    public float directionChangeInterval = 1.3f;
+    [Range(0f, 1f)] public float reverseDirectionChance = 0.25f;
+    public float radiusBobSpeed = 1.1f;
+
+    [Header("Fish Orientation Settings")]
+    [Tooltip("Aktifkan agar rotasi dan arah hadap fishIcon mengikuti gerakan")]
+    public bool rotateFishWithMovement = true;
+    [Tooltip("Offset sudut jika sprite ikan aslinya tidak menghadap kanan (0 derajat)")]
+    public float spriteAngleOffset = 0f;
+    [Tooltip("Kecepatan putar halus (semakin besar semakin cepat berbelok)")]
+    public float turnSmoothness = 12f;
 
     [Header("Catch Zone Settings")]
-    public float catchZoneRadius = 15f;
+    public float catchZoneRadius = 22f;
 
     [Header("Progress Balancing")]
-    public float baseFillSpeed = 0.35f;
-    public float baseDrainSpeed = 0.25f;
+    public float baseFillSpeed = 0.5f;
+    public float baseDrainSpeed = 0.16f;
+
+    [Header("Rarity Difficulty Multipliers")]
+    [Tooltip("Common: lebih mudah diisi & lebih pelan berkurang")]
+    public float commonFillMult = 1.35f;
+    public float commonDrainMult = 0.65f;
+    public float commonSpeedMult = 0.85f;
+
+    [Tooltip("Rare: seimbang / menengah")]
+    public float rareFillMult = 1.0f;
+    public float rareDrainMult = 1.0f;
+    public float rareSpeedMult = 1.05f;
+
+    [Tooltip("Unique: lebih menantang, fill lebih lambat & drain lebih cepat")]
+    public float uniqueFillMult = 0.72f;
+    public float uniqueDrainMult = 1.35f;
+    public float uniqueSpeedMult = 1.25f;
 
     [Header("Hook Timing Settings")]
     public float minWaitTime = 2f;
     public float maxWaitTime = 5f;
-    public float hookWindowTime = 3f; 
+    public float hookWindowTime = 3.5f;
 
     private FishingState currentState = FishingState.Idle;
     private float fishAngle = 0f;
     private float currentFishSpeed;
+    private float activeFishSpeedMagnitude;
     private float speedTimer;
     private float catchProgress = 0f;
     private bool isPlayerInRange = false;
     private Coroutine fishingCoroutine;
+    private FishData caughtFishResult;
+    private Vector2 prevFishPos;
+    private bool hasPrevFishPos = false;
 
-    void Start()
+    private void Start()
     {
-        if (minigamePanel != null) minigamePanel.SetActive(false);
-        if (successPanel != null) successPanel.SetActive(false);
+        if (minigamePanel != null)
+            minigamePanel.SetActive(false);
+
+        if (playerCatchFeed == null)
+            playerCatchFeed = FindFirstObjectByType<PlayerCatchFeed>();
     }
 
-    void Update()
+    private void Update()
     {
         switch (currentState)
         {
@@ -84,7 +113,9 @@ public class CircularFishingMinigame : MonoBehaviour
             case FishingState.FishHooked:
                 if (Input.GetKeyDown(KeyCode.Space))
                 {
-                    if (fishingCoroutine != null) StopCoroutine(fishingCoroutine);
+                    if (fishingCoroutine != null)
+                        StopCoroutine(fishingCoroutine);
+
                     StartMinigame();
                 }
                 break;
@@ -103,6 +134,7 @@ public class CircularFishingMinigame : MonoBehaviour
         if (currentState != FishingState.Idle) return;
 
         currentState = FishingState.WaitingForBite;
+        FishingAudioManager.Instance?.PlayCastSFX();
         Debug.Log("Melempar kail... Menunggu ikan menggigit...");
         fishingCoroutine = StartCoroutine(WaitBetweenBite());
     }
@@ -112,11 +144,11 @@ public class CircularFishingMinigame : MonoBehaviour
         float waitDuration = Random.Range(minWaitTime, maxWaitTime);
         yield return new WaitForSeconds(waitDuration);
 
-        // Pilih jenis ikan acak berdasarkan persentase rarity saat menggigit
         DecideHookedFish();
 
         currentState = FishingState.FishHooked;
-        Debug.Log("HOOK! Ikan menggigit kail! Tekan [SPACE] sekarang dalam 3 detik!");
+        FishingAudioManager.Instance?.PlayStrikeSFX();
+        Debug.Log("HOOK! Ikan menggigit kail! Tekan [SPACE] sekarang!");
 
         float timer = 0f;
         while (timer < hookWindowTime)
@@ -132,26 +164,23 @@ public class CircularFishingMinigame : MonoBehaviour
         }
     }
 
-    // --- STRATEGI PENENTUAN RARITY IKAN (80% Common, 50% Rare, 10% Unique) 
     private void DecideHookedFish()
     {
-        // 1. Cek apakah list null atau kosong
+        caughtFishResult = null;
+
         if (allFishList == null || allFishList.Count == 0)
         {
             Debug.LogWarning("All Fish List masih kosong di Inspector!");
             return;
         }
 
-        // 2. Bersihkan list dari item null/kosong secara otomatis
         List<FishData> validFishList = allFishList.FindAll(fish => fish != null);
-
         if (validFishList.Count == 0)
         {
             Debug.LogError("Tidak ada asset FishData yang valid di dalam list!");
             return;
         }
 
-        // 3. Roll persentase Rarity (10% Unique, 50% Rare, 80% Common)
         float roll = Random.Range(0f, 100f);
         FishRarity chosenRarity = FishRarity.Common;
 
@@ -168,35 +197,80 @@ public class CircularFishingMinigame : MonoBehaviour
             chosenRarity = FishRarity.Common;
         }
 
-        // 4. Filter ikan berdasarkan rarity DAN pastikan fish tidak null
-        List<FishData> eligibleFish = validFishList.FindAll(fish => fish != null && fish.rarity == chosenRarity);
-
-        // Jika jenis rarity tersebut belum ada ikannya di list, pakai semua ikan valid yang ada
+        List<FishData> eligibleFish = validFishList.FindAll(fish => fish.rarity == chosenRarity);
         if (eligibleFish.Count == 0)
         {
             eligibleFish = validFishList;
         }
 
-        // 5. Pilih 1 ikan acak dari list hasil filter
         caughtFishResult = eligibleFish[Random.Range(0, eligibleFish.Count)];
 
-        if (caughtFishResult != null)
+        float baseSpeed = caughtFishResult.movementSpeed > 0f ? caughtFishResult.movementSpeed : baseFishSpeed;
+        float raritySpeedMult = GetRaritySpeedMultiplier(caughtFishResult.rarity);
+
+        activeFishSpeedMagnitude = Mathf.Clamp(baseSpeed * 0.65f * raritySpeedMult, 35f, 220f);
+
+        Debug.Log($"Ikan terpancing: {caughtFishResult.fishName} ({caughtFishResult.rarity})");
+    }
+
+    private float GetRaritySpeedMultiplier(FishRarity rarity)
+    {
+        switch (rarity)
         {
-            fastSpeed = caughtFishResult.movementSpeed > 0 ? caughtFishResult.movementSpeed : fastSpeed;
-            Debug.Log($"Ikan terpancing: {caughtFishResult.fishName} ({caughtFishResult.rarity})");
+            case FishRarity.Common:
+                return commonSpeedMult;
+            case FishRarity.Rare:
+                return rareSpeedMult;
+            case FishRarity.Unique:
+                return uniqueSpeedMult;
+            default:
+                return 1f;
+        }
+    }
+
+    private void GetRarityProgressMultipliers(FishRarity rarity, out float fillMult, out float drainMult)
+    {
+        switch (rarity)
+        {
+            case FishRarity.Common:
+                fillMult = commonFillMult;
+                drainMult = commonDrainMult;
+                break;
+            case FishRarity.Rare:
+                fillMult = rareFillMult;
+                drainMult = rareDrainMult;
+                break;
+            case FishRarity.Unique:
+                fillMult = uniqueFillMult;
+                drainMult = uniqueDrainMult;
+                break;
+            default:
+                fillMult = 1f;
+                drainMult = 1f;
+                break;
         }
     }
 
     public void StartMinigame()
     {
         currentState = FishingState.MinigameActive;
-        catchProgress = 0.25f; 
+        catchProgress = 0.3f;
         fishAngle = Random.Range(0f, 360f);
-        currentFishSpeed = slowSpeed;
+        speedTimer = 0f;
+        hasPrevFishPos = false;
+
+        if (activeFishSpeedMagnitude <= 0f)
+            activeFishSpeedMagnitude = baseFishSpeed;
+
+        currentFishSpeed = Random.value > 0.5f ? activeFishSpeedMagnitude : -activeFishSpeedMagnitude;
+
+        if (fishIcon != null)
+            fishIcon.localScale = Vector3.one;
 
         if (minigamePanel != null)
             minigamePanel.SetActive(true);
 
+        FishingAudioManager.Instance?.StartReelLoop();
         Debug.Log("Minigame dimulai!");
     }
 
@@ -212,8 +286,7 @@ public class CircularFishingMinigame : MonoBehaviour
             out localMousePos
         );
 
-        float maxRadius = (circularTrack.rect.width / 2f) - trackPadding;
-
+        float maxRadius = Mathf.Max(0f, (circularTrack.rect.width / 2f) - trackPadding);
         if (localMousePos.magnitude > maxRadius)
         {
             catchZone.anchoredPosition = localMousePos.normalized * maxRadius;
@@ -226,11 +299,19 @@ public class CircularFishingMinigame : MonoBehaviour
 
     private void UpdateFishMovement()
     {
+        if (circularTrack == null || fishIcon == null) return;
+
         speedTimer += Time.deltaTime;
         if (speedTimer >= directionChangeInterval)
         {
-            currentFishSpeed = (Random.value > 0.5f) ? fastSpeed : -fastSpeed;
-            if (Random.value > 0.7f) currentFishSpeed *= -1f;
+            float directionSign = Mathf.Sign(currentFishSpeed);
+            if (Random.value < reverseDirectionChance)
+            {
+                directionSign *= -1f;
+            }
+
+            float speedJitter = Random.Range(0.85f, 1.15f);
+            currentFishSpeed = directionSign * activeFishSpeedMagnitude * speedJitter;
             speedTimer = 0f;
         }
 
@@ -238,11 +319,49 @@ public class CircularFishingMinigame : MonoBehaviour
         fishAngle %= 360f;
 
         float rad = fishAngle * Mathf.Deg2Rad;
-        float currentTrackMaxRadius = (circularTrack.rect.width / 2f) - trackPadding;
-        float dynamicFishRadius = currentTrackMaxRadius * Mathf.Abs(Mathf.Sin(Time.time * 1.5f)) * 0.8f + (currentTrackMaxRadius * 0.2f);
+        float currentTrackMaxRadius = Mathf.Max(0f, (circularTrack.rect.width / 2f) - trackPadding);
+
+        float bobFactor = Mathf.Abs(Mathf.Sin(Time.time * radiusBobSpeed));
+        float dynamicFishRadius = (currentTrackMaxRadius * 0.65f) + (currentTrackMaxRadius * 0.35f * bobFactor);
 
         Vector2 fishPos = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * dynamicFishRadius;
         fishIcon.anchoredPosition = fishPos;
+
+        if (rotateFishWithMovement)
+        {
+            UpdateFishOrientation(fishPos);
+        }
+
+        prevFishPos = fishPos;
+        hasPrevFishPos = true;
+    }
+
+    private void UpdateFishOrientation(Vector2 currentPos)
+    {
+        Vector2 moveDir;
+        if (hasPrevFishPos && (currentPos - prevFishPos).sqrMagnitude > 0.0001f)
+        {
+            moveDir = (currentPos - prevFishPos).normalized;
+        }
+        else
+        {
+            float rad = fishAngle * Mathf.Deg2Rad;
+            Vector2 tangent = new Vector2(-Mathf.Sin(rad), Mathf.Cos(rad));
+            if (currentFishSpeed < 0f) tangent = -tangent;
+            moveDir = tangent.normalized;
+        }
+
+        float targetAngle = Mathf.Atan2(moveDir.y, moveDir.x) * Mathf.Rad2Deg + spriteAngleOffset;
+        targetAngle = Mathf.Repeat(targetAngle + 180f, 360f) - 180f;
+
+        bool movingDown = targetAngle < -10f;
+        Vector3 scale = fishIcon.localScale;
+        scale.x = Mathf.Abs(scale.x);
+        scale.y = movingDown ? -Mathf.Abs(scale.y) : Mathf.Abs(scale.y);
+        fishIcon.localScale = scale;
+
+        Quaternion targetRot = Quaternion.Euler(0f, 0f, targetAngle);
+        fishIcon.localRotation = Quaternion.Lerp(fishIcon.localRotation, targetRot, Time.deltaTime * turnSmoothness);
     }
 
     private void CheckCatchStatus()
@@ -252,17 +371,21 @@ public class CircularFishingMinigame : MonoBehaviour
         float distance = Vector2.Distance(catchZone.anchoredPosition, fishIcon.anchoredPosition);
         bool isOverlapping = distance <= catchZoneRadius;
 
-        float currentFillSpeed = baseFillSpeed;
-        float currentDrainSpeed = baseDrainSpeed;
+        float rarityFillMult = 1f;
+        float rarityDrainMult = 1f;
+
+        if (caughtFishResult != null)
+        {
+            GetRarityProgressMultipliers(caughtFishResult.rarity, out rarityFillMult, out rarityDrainMult);
+        }
+
+        float currentFillSpeed = baseFillSpeed * rarityFillMult;
+        float currentDrainSpeed = baseDrainSpeed * rarityDrainMult;
 
         if (catchProgress < 0.2f)
         {
-            currentDrainSpeed *= 0.4f;
+            currentDrainSpeed *= 0.5f;
             currentFillSpeed *= 1.2f;
-        }
-        else if (catchProgress > 0.8f)
-        {
-            currentFillSpeed *= 0.65f;
         }
 
         if (isOverlapping)
@@ -297,54 +420,47 @@ public class CircularFishingMinigame : MonoBehaviour
     public void EndFishing(FishingState resultState)
     {
         currentState = resultState;
+        FishingAudioManager.Instance?.StopReelLoop();
 
-        if (fishingCoroutine != null) StopCoroutine(fishingCoroutine);
-        if (minigamePanel != null) minigamePanel.SetActive(false);
+        if (fishingCoroutine != null)
+        {
+            StopCoroutine(fishingCoroutine);
+            fishingCoroutine = null;
+        }
+
+        if (minigamePanel != null)
+            minigamePanel.SetActive(false);
 
         if (resultState == FishingState.Success)
         {
             Debug.Log("Hooray! Ikan Berhasil Ditangkap!");
-            ShowSuccessUI();
+            HandleFishCaught();
+            Invoke(nameof(ResetToIdle), 0.25f);
         }
         else if (resultState == FishingState.Failed)
         {
             Debug.Log("Sayang sekali, Ikan Berhasil Kabur!");
-            Invoke(nameof(ResetToIdle), 1.5f);
+            Invoke(nameof(ResetToIdle), 1.0f);
         }
     }
 
-    private void ShowSuccessUI()
+    private void HandleFishCaught()
     {
-        if (successPanel != null)
+        if (caughtFishResult == null) return;
+
+        InventoryManager invManager = FindFirstObjectByType<InventoryManager>();
+        if (invManager != null)
         {
-            successPanel.SetActive(true);
-            
-            // JALANKAN ANIMASI BOUNCE DI SINI
-            StopAllCoroutines();
-            StartCoroutine(AnimatePopupBounce());
-
-            if (txtFishName != null && caughtFishResult != null)
-            {
-                txtFishName.text = "CONGRATS!\nYou caught a " + caughtFishResult.fishName + " (" + caughtFishResult.rarity.ToString() + ")";
-            }
-
-            if (imgCaughtFishSprite != null && caughtFishResult != null)
-            {
-                imgCaughtFishSprite.gameObject.SetActive(true);
-                imgCaughtFishSprite.sprite = caughtFishResult.fishIcon;
-            }
-        }
-    }
-
-    // Panggil fungsi ini lewat OnClick Button pada SuccessPanel/Layar
-    public void OnClickCloseSuccessPanel()
-    {
-        if (successPanel != null)
-        {
-            successPanel.SetActive(false);
+            invManager.AddFish(caughtFishResult);
         }
 
-        ResetToIdle();
+        if (playerCatchFeed == null)
+            playerCatchFeed = FindFirstObjectByType<PlayerCatchFeed>();
+
+        if (playerCatchFeed != null)
+        {
+            playerCatchFeed.MainkanEfekTangkapan(caughtFishResult.fishName, caughtFishResult.fishIcon);
+        }
     }
 
     private void ResetToIdle()
@@ -369,29 +485,6 @@ public class CircularFishingMinigame : MonoBehaviour
             {
                 EndFishing(FishingState.Failed);
             }
-        }
-    }
-    // --- EFEK ANIMASI POP-UP BOUNCE ---
-    private IEnumerator AnimatePopupBounce()
-    {
-        float timer = 0f;
-        float duration = 0.25f; // Durasi animasi dalam detik
-        
-        if (successPanel != null)
-        {
-            successPanel.transform.localScale = Vector3.zero;
-
-            while (timer < duration)
-            {
-                timer += Time.deltaTime;
-                float progress = timer / duration;
-                float scale = Mathf.Sin(progress * Mathf.PI * 0.5f);
-                
-                successPanel.transform.localScale = Vector3.one * scale;
-                yield return null;
-            }
-
-            successPanel.transform.localScale = Vector3.one;
         }
     }
 }
