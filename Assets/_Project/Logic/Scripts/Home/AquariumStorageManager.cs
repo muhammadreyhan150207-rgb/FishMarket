@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+[Serializable]
+public class StoredFishEntry
+{
+    public string fishId;
+    public string fishName;
+    public int baseValue;
+    public Sprite iconSprite;
+    public Sprite swimSprite;
+}
+
+public class AquariumStorageManager : MonoBehaviour
+{
+    public static AquariumStorageManager Instance { get; private set; }
+
+    [Header("Kapasitas Akuarium")]
+    [SerializeField] private int maxCapacity = 10; // Bisa diubah 5 atau 10 di Inspector
+    [SerializeField] private List<StoredFishEntry> storedFish = new List<StoredFishEntry>();
+
+    [Header("Data Dummy Untuk Test Sebelum Inventory Jadi")]
+    [SerializeField] private bool spawnSampleFishOnStart = true;
+    [SerializeField] private List<StoredFishEntry> sampleInventoryFish = new List<StoredFishEntry>();
+
+    public event Action OnAquariumChanged;
+
+    public int MaxCapacity => Mathf.Max(1, maxCapacity);
+    public int CurrentCount => storedFish.Count;
+    public bool IsFull => storedFish.Count >= MaxCapacity;
+    public IReadOnlyList<StoredFishEntry> StoredFish => storedFish;
+    public List<StoredFishEntry> SampleInventoryFish => sampleInventoryFish;
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+
+        if (spawnSampleFishOnStart && sampleInventoryFish.Count == 0)
+        {
+            sampleInventoryFish.Add(new StoredFishEntry { fishId = "kembung", fishName = "Kembung", baseValue = 25 });
+            sampleInventoryFish.Add(new StoredFishEntry { fishId = "tuna", fishName = "Tuna", baseValue = 60 });
+            sampleInventoryFish.Add(new StoredFishEntry { fishId = "pirate_skull", fishName = "Pirate Skull", baseValue = 150 });
+        }
+    }
+
+    public bool TryAddFish(StoredFishEntry fish)
+    {
+        if (fish == null || IsFull) return false;
+
+        StoredFishEntry copy = new StoredFishEntry
+        {
+            fishId = string.IsNullOrEmpty(fish.fishId) ? Guid.NewGuid().ToString() : fish.fishId,
+            fishName = string.IsNullOrEmpty(fish.fishName) ? "Ikan" : fish.fishName,
+            baseValue = fish.baseValue,
+            iconSprite = fish.iconSprite,
+            swimSprite = fish.swimSprite != null ? fish.swimSprite : fish.iconSprite
+        };
+
+        storedFish.Add(copy);
+        OnAquariumChanged?.Invoke();
+        return true;
+    }
+
+    public bool TryRemoveFishAt(int index, out StoredFishEntry removedFish)
+    {
+        removedFish = null;
+        if (index < 0 || index >= storedFish.Count) return false;
+
+        removedFish = storedFish[index];
+        storedFish.RemoveAt(index);
+        OnAquariumChanged?.Invoke();
+        return true;
+    }
+
+    public void SetMaxCapacity(int newCapacity)
+    {
+        maxCapacity = Mathf.Max(1, newCapacity);
+        OnAquariumChanged?.Invoke();
+    }
+}
