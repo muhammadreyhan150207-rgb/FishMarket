@@ -1,3 +1,7 @@
+<<<<<<< Updated upstream
+=======
+using System.Collections.Generic;
+>>>>>>> Stashed changes
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,11 +18,22 @@ public class AquariumZoneInteractable : MonoBehaviour
     [SerializeField] private Transform inventoryListContainer;
     [SerializeField] private AquariumDragSlotUI inventorySlotPrefab;
 
+<<<<<<< Updated upstream
+=======
+    [Header("Area Renang & Ikan UI")]
+    [SerializeField] private RectTransform fishSwimArea;
+    [SerializeField] private UIAquariumFishMover fishMoverPrefab;
+
+>>>>>>> Stashed changes
     [Header("Pengaturan Interaksi")]
     [SerializeField] private string playerTag = "Player";
     [SerializeField] private KeyCode legacyInteractKey = KeyCode.E;
     [SerializeField] private bool allowCloseWithEscape = true;
 
+<<<<<<< Updated upstream
+=======
+    private readonly List<UIAquariumFishMover> spawnedFishMovers = new List<UIAquariumFishMover>();
+>>>>>>> Stashed changes
     private bool isPlayerInRange = false;
     private float interactCooldown = 0f;
 
@@ -108,6 +123,15 @@ public class AquariumZoneInteractable : MonoBehaviour
             capacityText.text = $"Akuarium: {manager.CurrentCount} / {manager.MaxCapacity}";
         }
 
+<<<<<<< Updated upstream
+=======
+        RefreshInventorySlots(manager);
+        RefreshSwimmingFish(manager);
+    }
+
+    private void RefreshInventorySlots(AquariumStorageManager manager)
+    {
+>>>>>>> Stashed changes
         if (inventoryListContainer == null || inventorySlotPrefab == null) return;
 
         for (int i = inventoryListContainer.childCount - 1; i >= 0; i--)
@@ -123,6 +147,42 @@ public class AquariumZoneInteractable : MonoBehaviour
         }
     }
 
+<<<<<<< Updated upstream
+=======
+    private void RefreshSwimmingFish(AquariumStorageManager manager)
+    {
+        for (int i = spawnedFishMovers.Count - 1; i >= 0; i--)
+        {
+            if (spawnedFishMovers[i] != null)
+            {
+                Destroy(spawnedFishMovers[i].gameObject);
+            }
+        }
+        spawnedFishMovers.Clear();
+
+        if (fishSwimArea == null || fishMoverPrefab == null) return;
+
+        Rect boundsRect = fishSwimArea.rect;
+        var stored = manager.StoredFish;
+
+        for (int i = 0; i < stored.Count; i++)
+        {
+            StoredFishEntry fish = stored[i];
+            if (fish == null) continue;
+
+            UIAquariumFishMover mover = Instantiate(fishMoverPrefab, fishSwimArea);
+            Sprite spriteToUse = fish.swimSprite != null ? fish.swimSprite : fish.iconSprite;
+
+            float posX = Random.Range(boundsRect.xMin * 0.7f, boundsRect.xMax * 0.7f);
+            float posY = Random.Range(boundsRect.yMin * 0.7f, boundsRect.yMax * 0.7f);
+            Vector2 startPos = new Vector2(posX, posY);
+
+            mover.Initialize(fishSwimArea, spriteToUse, startPos);
+            spawnedFishMovers.Add(mover);
+        }
+    }
+
+>>>>>>> Stashed changes
     private bool IsPlayerObject(Collider2D other)
     {
         if (other == null) return false;

@@ -13,7 +13,7 @@ public class NewspaperIssueData : ScriptableObject
         public float priceMultiplier;
     }
 
-    [Header("Konten Koran")]
+    [Header("1 & 2. Konten Berita Utama")]
     public string issueCode = "EDISI-01";
     public string headline = "Berita Utama Hari Ini";
     [TextArea(3, 6)]
@@ -21,14 +21,18 @@ public class NewspaperIssueData : ScriptableObject
     [Tooltip("Gambar ilustrasi berita (kotak kiri atas di desain koran)")]
     public Sprite newspaperArtwork;
 
-    [Header("Cuaca Terkait Berita (Opsional)")]
+    [Header("3 & 4. Cuaca & Prediksi Cuaca (Opsional)")]
     public bool overrideWeather = false;
     public DailyCycleAndMarketManager.WeatherType linkedWeather = DailyCycleAndMarketManager.WeatherType.Cerah;
+    [Tooltip("Kosongkan jika ingin memakai teks prediksi cuaca otomatis dari tipe cuaca di DailyCycleAndMarketManager")]
+    [TextArea(2, 4)]
+    public string customForecastText;
+    [Tooltip("Kosongkan jika ingin memakai ikon prediksi cuaca otomatis dari tipe cuaca")]
+    public Sprite customForecastIcon;
 
     [Header("Pengali Harga Berdasarkan Rarity")]
     [Min(0f)] public float commonPriceMultiplier = 1.0f;
     [Min(0f)] public float rarePriceMultiplier = 1.2f;
-    [Min(0f)] public float uniquePriceMultiplier = 1.5f;
 
     [Header("Pengali Harga Ikan Spesifik (Opsional)")]
     public List<SpecificFishPriceModifier> specificFishModifiers = new List<SpecificFishPriceModifier>();
@@ -37,11 +41,14 @@ public class NewspaperIssueData : ScriptableObject
     {
         if (fish == null) return 1f;
 
+        // Ikan Unique harganya selalu tetap sesuai basePrice
+        if (fish.rarity == FishRarity.Unique)
+            return 1f;
+
         float multiplier = fish.rarity switch
         {
             FishRarity.Common => commonPriceMultiplier,
             FishRarity.Rare => rarePriceMultiplier,
-            FishRarity.Unique => uniquePriceMultiplier,
             _ => 1f
         };
 

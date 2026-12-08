@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0eb51d7fa83eef4281da5a729d6ce65, type: 3}
+  m_Name: Issue_02_BadaiGelombangTinggi
+  m_EditorClassIdentifier: Assembly-CSharp::NewspaperIssueData
+  issueCode: EDISI-02
+  headline: Badai & Petir Sapu Laut, Kapal Nelayan Waspada!
+  newsBody: Awan gelap, kilat, dan gelombang tinggi membuat pelayaran berisiko tinggi.
+    Pasokan ikan segar menipis di dermaga sehingga harga ikan yang tersedia cenderung
+    melonjak.
+  newspaperArtwork: {fileID: 47127258375671268, guid: d1ee976caf735bc4b9a113f65d7ca1ab, type: 3}
+  overrideWeather: 1
+  linkedWeather: 2
+  customForecastText: 
+  customForecastIcon: {fileID: 0}
+  commonPriceMultiplier: 1.35
+  rarePriceMultiplier: 1.4
+  specificFishModifiers:
+  - fish: {fileID: 11400000, guid: 1f3fe4f4e2de75747a4be82af518c9e8, type: 2}
+    priceMultiplier: 1.45
+  - fish: {fileID: 11400000, guid: 269be5237de36b9409c969d23918e616, type: 2}
+    priceMultiplier: 1.25

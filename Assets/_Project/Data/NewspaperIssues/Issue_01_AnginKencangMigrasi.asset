@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0eb51d7fa83eef4281da5a729d6ce65, type: 3}
+  m_Name: Issue_01_AnginKencangMigrasi
+  m_EditorClassIdentifier: Assembly-CSharp::NewspaperIssueData
+  issueCode: EDISI-01
+  headline: Arus Kencang Dorong Kawanan Ikan Bermigrasi
+  newsBody: Angin laut berembus kuat dan memicu pergerakan kawanan ikan di perairan
+    sekitar. Beberapa jenis ikan mudah dijumpai, sementara tangkapan yang sulit dijangkau
+    justru makin dicari.
+  newspaperArtwork: {fileID: 4471177765083138985, guid: 167a43a6788254545ba778a259a918d4, type: 3}
+  overrideWeather: 1
+  linkedWeather: 1
+  customForecastText: 
+  customForecastIcon: {fileID: 0}
+  commonPriceMultiplier: 1.15
+  rarePriceMultiplier: 1.25
+  specificFishModifiers:
+  - fish: {fileID: 11400000, guid: 4dc884d24e9e6994da8979b0f32ccdfd, type: 2}
+    priceMultiplier: 1.4
+  - fish: {fileID: 11400000, guid: 7a19bf22109d108458ad948530bb2537, type: 2}
+    priceMultiplier: 1.2

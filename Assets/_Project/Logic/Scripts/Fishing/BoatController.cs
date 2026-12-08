@@ -5,8 +5,10 @@ public class BoatController : MonoBehaviour
 {
     [Header("Referensi")]
     [SerializeField] private Transform seatPoint;
+    [SerializeField] private Transform dockExitPoint; // Titik di atas permukaan jembatan dermaga
     [SerializeField] private KeyCode interactKey = KeyCode.E;
     [SerializeField] private float boardRadius = 2.2f;
+    [SerializeField] private float maxDockExitDistance = 2.5f;
 
     [Header("Gerak Sampan di Atas Air")]
     [SerializeField] private float boatMoveSpeed = 5.5f;
@@ -15,8 +17,12 @@ public class BoatController : MonoBehaviour
     [SerializeField] private float minBoatX = -15f;
     [SerializeField] private float maxBoatX = 15f;
 
-    [Header("Offset Keluar Sampan")]
-    [SerializeField] private Vector3 exitOffset = new Vector3(0f, 0.4f, 0f);
+    [Header("Cegah Nembus Tanah & Dermaga")]
+    [SerializeField] private LayerMask obstacleLayer;
+    [SerializeField] private float collisionSkin = 0.05f;
+
+    [Header("Offset Keluar ke Jembatan")]
+    [SerializeField] private Vector3 exitOffset = new Vector3(0f, 0.25f, 0f);
 
     [Header("Gravitasi Player Saat Turun")]
     [SerializeField] private float playerExitGravityScale = 2.5f;
@@ -25,6 +31,7 @@ public class BoatController : MonoBehaviour
     private Transform playerTransform;
     private Rigidbody2D playerRb;
     private Collider2D playerCollider;
+    private BoxCollider2D boatBoxCollider;
     private Collider2D boatCollider;
     private PlayerController playerController;
 
@@ -41,6 +48,7 @@ public class BoatController : MonoBehaviour
         boatRb.constraints = RigidbodyConstraints2D.FreezeRotation;
 
         boatCollider = GetComponent<Collider2D>();
+        boatBoxCollider = GetComponent<BoxCollider2D>();
 
         if (playerController == null)
             playerController = FindFirstObjectByType<PlayerController>();
@@ -61,7 +69,10 @@ public class BoatController : MonoBehaviour
         {
             if (isPlayerOnBoat)
             {
-                ExitBoat();
+                if (CanExitAtDock())
+                {
+                    ExitBoat();
+                }
             }
             else if (CanBoardBoat())
             {
@@ -78,9 +89,17 @@ public class BoatController : MonoBehaviour
         float accelRate = Mathf.Abs(targetSpeedX) > 0.01f ? boatAcceleration : boatDeceleration;
         currentBoatSpeedX = Mathf.MoveTowards(currentBoatSpeedX, targetSpeedX, accelRate * Time.fixedDeltaTime);
 
-        Vector2 nextPos = boatRb.position + new Vector2(currentBoatSpeedX * Time.fixedDeltaTime, 0f);
-        nextPos.x = Mathf.Clamp(nextPos.x, minBoatX, maxBoatX);
+        float deltaX = currentBoatSpeedX * Time.fixedDeltaTime;
+        float targetX = Mathf.Clamp(boatRb.position.x + deltaX, minBoatX, maxBoatX);
+        float actualDeltaX = targetX - boatRb.position.x;
 
+        if (Mathf.Abs(actualDeltaX) > 0.0001f && IsBlockedHorizontally(actualDeltaX))
+        {
+            actualDeltaX = 0f;
+            currentBoatSpeedX = 0f;
+        }
+
+        Vector2 nextPos = new Vector2(boatRb.position.x + actualDeltaX, boatRb.position.y);
         boatRb.MovePosition(nextPos);
 
         if (isPlayerOnBoat && seatPoint != null && playerTransform != null)
@@ -89,9 +108,23 @@ public class BoatController : MonoBehaviour
         }
     }
 
+    private bool IsBlockedHorizontally(float deltaX)
+    {
+        if (obstacleLayer.value == 0 || boatBoxCollider == null)
+            return false;
+
+        Vector2 direction = deltaX > 0f ? Vector2.right : Vector2.left;
+        float distance = Mathf.Abs(deltaX) + collisionSkin;
+
+        Bounds bounds = boatBoxCollider.bounds;
+        Vector2 boxSize = new Vector2(bounds.size.x * 0.9f, bounds.size.y * 0.8f);
+        RaycastHit2D hit = Physics2D.BoxCast(bounds.center, boxSize, 0f, direction, distance, obstacleLayer);
+
+        return hit.collider != null && hit.collider != boatCollider && hit.collider != playerCollider;
+    }
+
     private void LateUpdate()
     {
-        // Kunci posisi tepat di SeatPoint tiap frame agar tidak meleset saat sampan bergerak
         if (isPlayerOnBoat && seatPoint != null && playerTransform != null)
         {
             playerTransform.position = seatPoint.position;
@@ -102,6 +135,13 @@ public class BoatController : MonoBehaviour
     {
         float dist = Vector2.Distance(playerTransform.position, transform.position);
         return dist <= boardRadius;
+    }
+
+    public bool CanExitAtDock()
+    {
+        if (dockExitPoint == null) return false;
+        float dist = Vector2.Distance(transform.position, dockExitPoint.position);
+        return dist <= maxDockExitDistance;
     }
 
     public void EnterBoat()
@@ -130,7 +170,7 @@ public class BoatController : MonoBehaviour
 
     public void ExitBoat()
     {
-        if (!isPlayerOnBoat || playerTransform == null) return;
+        if (!isPlayerOnBoat || playerTransform == null || !CanExitAtDock()) return;
 
         isPlayerOnBoat = false;
         boatInputX = 0f;
@@ -139,8 +179,7 @@ public class BoatController : MonoBehaviour
         if (playerCollider != null && boatCollider != null)
             Physics2D.IgnoreCollision(playerCollider, boatCollider, false);
 
-        if (seatPoint != null)
-            playerTransform.position = seatPoint.position + exitOffset;
+        playerTransform.position = dockExitPoint.position + exitOffset;
 
         if (playerRb != null)
         {
@@ -157,5 +196,11 @@ public class BoatController : MonoBehaviour
     {
         Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(transform.position, boardRadius);
+
+        if (dockExitPoint != null)
+        {
+            Gizmos.color = Color.green;
+            Gizmos.DrawWireSphere(dockExitPoint.position, maxDockExitDistance);
+        }
     }
 }

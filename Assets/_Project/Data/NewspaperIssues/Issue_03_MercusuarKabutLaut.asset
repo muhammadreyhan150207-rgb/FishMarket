@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0eb51d7fa83eef4281da5a729d6ce65, type: 3}
+  m_Name: Issue_03_MercusuarKabutLaut
+  m_EditorClassIdentifier: Assembly-CSharp::NewspaperIssueData
+  issueCode: EDISI-03
+  headline: Sorot Mercusuar Tembus Kabut Malam di Pelabuhan
+  newsBody: Kabut tebal menyelimuti jalur laut dan menuntut cahaya mercusuar menyala
+    penuh. Jarak pandang yang terbatas membuat hasil laut tertentu tersendat dan
+    memengaruhi harga pasar.
+  newspaperArtwork: {fileID: -4051227998112000320, guid: b0774a05c1a5bc14280e03ef0185f0ab, type: 3}
+  overrideWeather: 1
+  linkedWeather: 3
+  customForecastText: 
+  customForecastIcon: {fileID: 0}
+  commonPriceMultiplier: 1.1
+  rarePriceMultiplier: 1.2
+  specificFishModifiers:
+  - fish: {fileID: 11400000, guid: 23d1187d8161f444d8aad2f40f16e2b2, type: 2}
+    priceMultiplier: 1.3
+  - fish: {fileID: 11400000, guid: caa059b43be674a499c4284990e74fed, type: 2}
+    priceMultiplier: 0.9
