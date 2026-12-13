@@ -1,7 +1,4 @@
-<<<<<<< Updated upstream
-=======
 using System.Collections.Generic;
->>>>>>> Stashed changes
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,22 +15,16 @@ public class AquariumZoneInteractable : MonoBehaviour
     [SerializeField] private Transform inventoryListContainer;
     [SerializeField] private AquariumDragSlotUI inventorySlotPrefab;
 
-<<<<<<< Updated upstream
-=======
     [Header("Area Renang & Ikan UI")]
     [SerializeField] private RectTransform fishSwimArea;
     [SerializeField] private UIAquariumFishMover fishMoverPrefab;
 
->>>>>>> Stashed changes
     [Header("Pengaturan Interaksi")]
     [SerializeField] private string playerTag = "Player";
     [SerializeField] private KeyCode legacyInteractKey = KeyCode.E;
     [SerializeField] private bool allowCloseWithEscape = true;
 
-<<<<<<< Updated upstream
-=======
     private readonly List<UIAquariumFishMover> spawnedFishMovers = new List<UIAquariumFishMover>();
->>>>>>> Stashed changes
     private bool isPlayerInRange = false;
     private float interactCooldown = 0f;
 
@@ -123,15 +114,12 @@ public class AquariumZoneInteractable : MonoBehaviour
             capacityText.text = $"Akuarium: {manager.CurrentCount} / {manager.MaxCapacity}";
         }
 
-<<<<<<< Updated upstream
-=======
         RefreshInventorySlots(manager);
         RefreshSwimmingFish(manager);
     }
 
     private void RefreshInventorySlots(AquariumStorageManager manager)
     {
->>>>>>> Stashed changes
         if (inventoryListContainer == null || inventorySlotPrefab == null) return;
 
         for (int i = inventoryListContainer.childCount - 1; i >= 0; i--)
@@ -147,8 +135,6 @@ public class AquariumZoneInteractable : MonoBehaviour
         }
     }
 
-<<<<<<< Updated upstream
-=======
     private void RefreshSwimmingFish(AquariumStorageManager manager)
     {
         for (int i = spawnedFishMovers.Count - 1; i >= 0; i--)
@@ -182,7 +168,6 @@ public class AquariumZoneInteractable : MonoBehaviour
         }
     }
 
->>>>>>> Stashed changes
     private bool IsPlayerObject(Collider2D other)
     {
         if (other == null) return false;
