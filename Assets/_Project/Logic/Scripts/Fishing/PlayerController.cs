@@ -16,6 +16,11 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float groundCheckRadius = 0.15f;
     [SerializeField] private LayerMask groundLayer;
 
+    [Header("SFX Langkah Kaki")]
+    [SerializeField] private bool enableFootstepSFX = true;
+    [SerializeField] private float stepInterval = 0.35f;
+    [SerializeField] private string woodSurfaceTag = "WoodDock";
+
     [Header("Flip Sprite")]
     [SerializeField] private Transform visualToFlip;
 
@@ -23,6 +28,8 @@ public class PlayerController : MonoBehaviour
     private float moveInput;
     private bool isGrounded;
     private bool isOnBoat;
+    private bool isOnWoodSurface;
+    private float stepTimer;
 
     public bool IsOnBoat => isOnBoat;
 
@@ -38,6 +45,7 @@ public class PlayerController : MonoBehaviour
         {
             moveInput = 0f;
             isGrounded = false;
+            stepTimer = 0f;
         }
     }
 
@@ -51,16 +59,55 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        if (groundCheck != null)
-        {
-            isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
-        }
-
+        CheckGroundAndSurface();
         FlipCharacter();
+        HandleFootsteps();
 
         if (allowJump && Input.GetButtonDown("Jump") && isGrounded)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+            stepTimer = 0f;
+        }
+    }
+
+    private void CheckGroundAndSurface()
+    {
+        isGrounded = false;
+        isOnWoodSurface = false;
+
+        if (groundCheck == null) return;
+
+        Collider2D hit = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+        if (hit != null)
+        {
+            isGrounded = true;
+            isOnWoodSurface = hit.CompareTag(woodSurfaceTag);
+        }
+    }
+
+    private void HandleFootsteps()
+    {
+        if (!enableFootstepSFX || !isGrounded || isOnBoat)
+        {
+            stepTimer = 0f;
+            return;
+        }
+
+        bool isMovingHorizontal = Mathf.Abs(moveInput) > 0.01f && Mathf.Abs(rb.linearVelocity.x) > 0.2f;
+        if (!isMovingHorizontal)
+        {
+            stepTimer = 0f;
+            return;
+        }
+
+        stepTimer -= Time.deltaTime;
+        if (stepTimer <= 0f)
+        {
+            stepTimer = stepInterval;
+            if (FishingAudioManager.Instance != null)
+            {
+                FishingAudioManager.Instance.PlayFootstepSFX(isOnWoodSurface);
+            }
         }
     }
 

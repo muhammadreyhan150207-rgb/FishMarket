@@ -17,7 +17,7 @@ public class AquariumStorageManager : MonoBehaviour
     public static AquariumStorageManager Instance { get; private set; }
 
     [Header("Kapasitas Akuarium")]
-    [SerializeField] private int maxCapacity = 10; // Bisa diubah 5 atau 10 di Inspector
+    [SerializeField] private int maxCapacity = 10;
     [SerializeField] private List<StoredFishEntry> storedFish = new List<StoredFishEntry>();
 
     [Header("Data Dummy Untuk Test Sebelum Inventory Jadi")]
@@ -41,6 +41,7 @@ public class AquariumStorageManager : MonoBehaviour
         }
 
         Instance = this;
+        DontDestroyOnLoad(gameObject);
 
         if (spawnSampleFishOnStart && sampleInventoryFish.Count == 0)
         {
@@ -64,6 +65,46 @@ public class AquariumStorageManager : MonoBehaviour
         };
 
         storedFish.Add(copy);
+        OnAquariumChanged?.Invoke();
+        return true;
+    }
+
+    public static StoredFishEntry FromFishData(FishData fish)
+    {
+        if (fish == null) return null;
+
+        return new StoredFishEntry
+        {
+            fishId = fish.name,
+            fishName = string.IsNullOrEmpty(fish.fishName) ? "Ikan" : fish.fishName,
+            baseValue = fish.basePrice,
+            iconSprite = fish.fishIcon,
+            swimSprite = fish.fishIcon
+        };
+    }
+
+    public bool TryMoveFromPlayerInventory(FishData fish)
+    {
+        if (fish == null || IsFull) return false;
+
+        StoredFishEntry entry = FromFishData(fish);
+        if (!TryAddFish(entry)) return false;
+
+        if (InventoryManager.Instance != null)
+        {
+            InventoryManager.Instance.RemoveFish(fish);
+        }
+
+        return true;
+    }
+
+    public bool TryMoveFromSampleInventory(StoredFishEntry sampleFish)
+    {
+        if (sampleFish == null || IsFull) return false;
+
+        if (!TryAddFish(sampleFish)) return false;
+
+        sampleInventoryFish.Remove(sampleFish);
         OnAquariumChanged?.Invoke();
         return true;
     }

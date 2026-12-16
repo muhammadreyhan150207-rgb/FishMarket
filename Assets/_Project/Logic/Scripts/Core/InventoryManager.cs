@@ -8,7 +8,7 @@ public class InventoryManager : MonoBehaviour
 
     [Header("Player Inventory")]
     public List<FishData> caughtFishes = new List<FishData>();
-    public int maxCapacity = 10;
+    public int maxCapacity = 5;
 
     public event Action OnInventoryChanged;
 
@@ -51,13 +51,15 @@ public class InventoryManager : MonoBehaviour
             }
         }
 
-        Debug.LogWarning("[INVENTORY] Tas Penuh! Tidak bisa menyimpan ikan lagi.");
+        Debug.LogWarning("[INVENTORY] Tas Penuh (5/5)! Tidak bisa menyimpan ikan lagi.");
         return false;
     }
 
     public bool RemoveFish(FishData fish)
     {
         if (fish == null) return false;
+        EnsureSlotCount();
+
         int index = caughtFishes.IndexOf(fish);
         if (index < 0) return false;
 

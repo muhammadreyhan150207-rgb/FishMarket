@@ -4,6 +4,8 @@ using TMPro;
 
 public class SleepController : MonoBehaviour
 {
+    private static bool hasPlayedInitialDayIntro = false;
+
     [Header("Interaksi Tempat Tidur")]
     [SerializeField] private KeyCode sleepKey = KeyCode.E;
     [SerializeField] private GameObject promptObject;
@@ -29,15 +31,23 @@ public class SleepController : MonoBehaviour
     private bool isSleeping = false;
     private bool isPlayingIntro = false;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        hasPlayedInitialDayIntro = false;
+    }
+
     private void Start()
     {
         if (promptObject != null) promptObject.SetActive(false);
 
+        bool shouldPlayIntro = playDayOneIntroOnStart && !hasPlayedInitialDayIntro;
+
         if (blankScreenGroup != null)
         {
             blankScreenGroup.gameObject.SetActive(true);
-            blankScreenGroup.alpha = playDayOneIntroOnStart ? 1f : 0f;
-            blankScreenGroup.blocksRaycasts = playDayOneIntroOnStart;
+            blankScreenGroup.alpha = shouldPlayIntro ? 1f : 0f;
+            blankScreenGroup.blocksRaycasts = shouldPlayIntro;
         }
 
         if (dayTextGroup != null)
@@ -49,8 +59,9 @@ public class SleepController : MonoBehaviour
         if (playerController == null)
             playerController = FindFirstObjectByType<PlayerController>();
 
-        if (playDayOneIntroOnStart)
+        if (shouldPlayIntro)
         {
+            hasPlayedInitialDayIntro = true;
             StartCoroutine(PlayStartDayRoutine());
         }
     }
@@ -174,6 +185,7 @@ public class SleepController : MonoBehaviour
         if (playerController != null)
             playerController.enabled = true;
 
+        isSleeping = true;
         isSleeping = false;
         if (isPlayerInRange && promptObject != null)
             promptObject.SetActive(true);
