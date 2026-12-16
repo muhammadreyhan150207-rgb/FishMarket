@@ -448,10 +448,20 @@ public class CircularFishingMinigame : MonoBehaviour
     {
         if (caughtFishResult == null) return;
 
-        InventoryManager invManager = FindFirstObjectByType<InventoryManager>();
+        InventoryManager invManager = InventoryManager.Instance != null
+            ? InventoryManager.Instance
+            : FindFirstObjectByType<InventoryManager>();
+
+        bool added = false;
         if (invManager != null)
         {
-            invManager.AddFish(caughtFishResult);
+            added = invManager.AddFish(caughtFishResult);
+        }
+
+        if (!added)
+        {
+            Debug.LogWarning("[FISHING] Tas penuh (5/5), ikan tidak masuk ke inventory!");
+            return;
         }
 
         if (playerCatchFeed == null)

@@ -5,8 +5,8 @@ using UnityEngine.UI;
 
 public class AquariumDragSlotUI : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
-    [SerializeField] private TMP_Text labelText;
-    [SerializeField] private Image iconImage;
+    public TMP_Text labelText;
+    public Image iconImage;
 
     private StoredFishEntry boundFish;
     private RectTransform rectTransform;

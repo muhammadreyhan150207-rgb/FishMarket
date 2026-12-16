@@ -4,21 +4,37 @@ public class FishingAudioManager : MonoBehaviour
 {
     public static FishingAudioManager Instance { get; private set; }
 
-    [Header("Audio Sources (3 Komponen Terpisah)")]
+    [Header("Audio Sources")]
     [Tooltip("Centang Loop & Play On Awake di Inspector untuk BGM")]
     public AudioSource bgmSource;
 
-    [Tooltip("Untuk efek sekali bunyi: lempar umpan & strike")]
+    [Tooltip("Untuk efek sekali bunyi: lempar umpan, strike & langkah kaki")]
     public AudioSource sfxOneShotSource;
 
     [Tooltip("Centang Loop (matikan Play On Awake) untuk suara roll pancingan")]
     public AudioSource reelLoopSource;
+
+    [Tooltip("Centang Loop (matikan Play On Awake) untuk suara sampan jalan")]
+    public AudioSource boatLoopSource;
 
     [Header("4 Klip Audio Scene Mancing")]
     public AudioClip fishingBgmClip;
     public AudioClip castBaitClip;
     public AudioClip strikeClip;
     public AudioClip reelSpinClip;
+
+    [Header("SFX Langkah Kaki & Sampan")]
+    [Tooltip("Bisa isi 1 atau lebih klip langkah kaki di rumput")]
+    public AudioClip[] grassFootstepClips;
+    [Range(0f, 1.5f)] public float grassStepVolume = 0.8f;
+
+    [Tooltip("Bisa isi 1 atau lebih klip langkah kaki di dermaga kayu")]
+    public AudioClip[] woodFootstepClips;
+    [Range(0f, 1.5f)] public float woodStepVolume = 0.9f;
+
+    [Tooltip("Klip suara saat sampan jalan (air/dayung)")]
+    public AudioClip boatMoveClip;
+    [Range(0f, 1.5f)] public float boatMoveVolume = 0.7f;
 
     private void Awake()
     {
@@ -28,6 +44,7 @@ public class FishingAudioManager : MonoBehaviour
     private void Start()
     {
         PlayBgm();
+        StopBoatLoop();
     }
 
     // 1. Backsound Scene Mancing
@@ -69,5 +86,56 @@ public class FishingAudioManager : MonoBehaviour
     {
         if (reelLoopSource != null && reelLoopSource.isPlaying)
             reelLoopSource.Stop();
+    }
+
+    // 5. SFX Langkah Kaki (Rumput / Kayu)
+    public void PlayFootstepSFX(bool isWoodSurface)
+    {
+        if (sfxOneShotSource == null) return;
+
+        AudioClip[] pool = isWoodSurface ? woodFootstepClips : grassFootstepClips;
+        float volume = isWoodSurface ? woodStepVolume : grassStepVolume;
+
+        if (pool == null || pool.Length == 0) return;
+
+        int index = Random.Range(0, pool.Length);
+        AudioClip chosen = pool[index];
+        if (chosen != null)
+        {
+            sfxOneShotSource.PlayOneShot(chosen, volume);
+        }
+    }
+
+    // 6. Kontrol Suara Sampan Jalan
+    public void SetBoatMoving(bool isMoving)
+    {
+        if (isMoving)
+        {
+            StartBoatLoop();
+        }
+        else
+        {
+            StopBoatLoop();
+        }
+    }
+
+    public void StartBoatLoop()
+    {
+        if (boatLoopSource == null || boatMoveClip == null) return;
+
+        if (boatLoopSource.clip != boatMoveClip)
+            boatLoopSource.clip = boatMoveClip;
+
+        boatLoopSource.loop = true;
+        boatLoopSource.volume = boatMoveVolume;
+
+        if (!boatLoopSource.isPlaying)
+            boatLoopSource.Play();
+    }
+
+    public void StopBoatLoop()
+    {
+        if (boatLoopSource != null && boatLoopSource.isPlaying)
+            boatLoopSource.Stop();
     }
 }
