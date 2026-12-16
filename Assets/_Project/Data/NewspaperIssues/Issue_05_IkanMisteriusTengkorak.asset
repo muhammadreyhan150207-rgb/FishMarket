@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0eb51d7fa83eef4281da5a729d6ce65, type: 3}
+  m_Name: Issue_05_IkanMisteriusTengkorak
+  m_EditorClassIdentifier: Assembly-CSharp::NewspaperIssueData
+  issueCode: EDISI-05
+  headline: Muncul Ikan Bermotif Tengkorak Bermata Merah!
+  newsBody: Nelayan melaporkan tangkapan ikan gelap bermotif tengkorak dengan mata
+    merah menyala. Kabar ganjil ini memicu rasa penasaran kolektor sekaligus bikin
+    pedagang berhati-hati.
+  newspaperArtwork: {fileID: 1726392108615410342, guid: 3d85f519b921f324fbe00cf2718fcad4, type: 3}
+  overrideWeather: 0
+  linkedWeather: 0
+  customForecastText: 
+  customForecastIcon: {fileID: 0}
+  commonPriceMultiplier: 0.95
+  rarePriceMultiplier: 1.35
+  specificFishModifiers:
+  - fish: {fileID: 11400000, guid: 2674a5b9cff186b42b6be54343dc6201, type: 2}
+    priceMultiplier: 1.5
+  - fish: {fileID: 11400000, guid: 54b312859b22ef34887bf43ee3b5b036, type: 2}
+    priceMultiplier: 1.2

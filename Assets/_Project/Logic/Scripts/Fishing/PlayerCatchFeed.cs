@@ -11,26 +11,69 @@ public class PlayerCatchFeed : MonoBehaviour
     public TMP_Text txtFishName;   // Ganti ke 'Text' jika tidak pakai TMP
 
     [Header("Pengaturan Gerak (Anchored / Local Space)")]
-    [Tooltip("Posisi awal di atas karakter (Y lebih besar)")]
-    public Vector2 posisiMuncul = new Vector2(0f, 60f);
-    [Tooltip("Posisi akhir turun ke arah badan karakter (Y lebih kecil / negatif)")]
-    public Vector2 posisiMasuk = new Vector2(0f, -120f);
+    [Tooltip("Posisi awal di atas karakter (X = 0 agar selalu di tengah kepala)")]
+    public Vector2 posisiMuncul = new Vector2(0f, 10f);
+    [Tooltip("Posisi akhir turun ke arah badan karakter (X = 0 agar lurus ke bawah)")]
+    public Vector2 posisiMasuk = new Vector2(0f, -150f);
     public float durasiMuncul = 0.25f;
-    public float durasiTahan = 0.55f;
+    public float durasiTahan = 1f;
     public float durasiTurun = 0.35f;
 
     private Coroutine animRoutine;
-    private Vector3 initialScale = new Vector3(0.15f, 0.15f, 1f);
+    private Vector3 initialScale = Vector3.one;
 
     private void Awake()
     {
         if (popupGroup != null)
         {
-            // Simpan scale awal dari RectTransform (misalnya 0.15, 0.15, 1)
             if (popupGroup.localScale.sqrMagnitude > 0.0001f)
-                initialScale = popupGroup.localScale;
+            {
+                initialScale = new Vector3(
+                    Mathf.Abs(popupGroup.localScale.x),
+                    Mathf.Abs(popupGroup.localScale.y),
+                    popupGroup.localScale.z
+                );
+            }
 
             popupGroup.gameObject.SetActive(false);
+        }
+    }
+
+    private void LateUpdate()
+    {
+        // Pastikan CatchPopupAnchor tetap di X = 0 dan tidak ter-flip
+        Vector3 anchorPos = transform.localPosition;
+        if (!Mathf.Approximately(anchorPos.x, 0f))
+        {
+            anchorPos.x = 0f;
+            transform.localPosition = anchorPos;
+        }
+
+        Vector3 anchorScale = transform.localScale;
+        float absAnchorX = Mathf.Abs(anchorScale.x) < 0.0001f ? 1f : Mathf.Abs(anchorScale.x);
+        if (!Mathf.Approximately(anchorScale.x, absAnchorX))
+        {
+            anchorScale.x = absAnchorX;
+            transform.localScale = anchorScale;
+        }
+
+        // Pastikan popupGroup selalu di tengah X dan skala X positif (tidak mirror)
+        if (popupGroup != null && popupGroup.gameObject.activeSelf)
+        {
+            Vector2 anchored = popupGroup.anchoredPosition;
+            if (!Mathf.Approximately(anchored.x, 0f))
+            {
+                anchored.x = 0f;
+                popupGroup.anchoredPosition = anchored;
+            }
+
+            Vector3 gScale = popupGroup.localScale;
+            float absGroupX = Mathf.Abs(gScale.x);
+            if (!Mathf.Approximately(gScale.x, absGroupX))
+            {
+                gScale.x = absGroupX;
+                popupGroup.localScale = gScale;
+            }
         }
     }
 
@@ -68,7 +111,7 @@ public class PlayerCatchFeed : MonoBehaviour
         if (popupGroup == null) yield break;
 
         popupGroup.gameObject.SetActive(true);
-        popupGroup.anchoredPosition = posisiMuncul;
+        popupGroup.anchoredPosition = new Vector2(0f, posisiMuncul.y);
         popupGroup.localScale = Vector3.zero;
 
         // 1. Muncul cepat di atas kepala
@@ -94,15 +137,15 @@ public class PlayerCatchFeed : MonoBehaviour
             float p = Mathf.Clamp01(t / durasiTurun);
             float easeIn = p * p;
 
-            // Pastikan arahnya selalu dari posisiMuncul (atas) ke posisiMasuk (bawah)
-            popupGroup.anchoredPosition = Vector2.Lerp(posisiMuncul, posisiMasuk, easeIn);
+            float currentY = Mathf.Lerp(posisiMuncul.y, posisiMasuk.y, easeIn);
+            popupGroup.anchoredPosition = new Vector2(0f, currentY);
 
             float scaleFactor = Mathf.Lerp(1f, 0.1f, easeIn);
             popupGroup.localScale = initialScale * scaleFactor;
             yield return null;
         }
 
-        popupGroup.anchoredPosition = posisiMasuk;
+        popupGroup.anchoredPosition = new Vector2(0f, posisiMasuk.y);
         popupGroup.gameObject.SetActive(false);
         animRoutine = null;
     }
