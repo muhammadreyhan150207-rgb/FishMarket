@@ -10,6 +10,7 @@ public class StoredFishEntry
     public int baseValue;
     public Sprite iconSprite;
     public Sprite swimSprite;
+    public FishData sourceFishData; // Menyimpan data ikan asli dari InventoryManager
 }
 
 public class AquariumStorageManager : MonoBehaviour
@@ -61,7 +62,8 @@ public class AquariumStorageManager : MonoBehaviour
             fishName = string.IsNullOrEmpty(fish.fishName) ? "Ikan" : fish.fishName,
             baseValue = fish.baseValue,
             iconSprite = fish.iconSprite,
-            swimSprite = fish.swimSprite != null ? fish.swimSprite : fish.iconSprite
+            swimSprite = fish.swimSprite != null ? fish.swimSprite : fish.iconSprite,
+            sourceFishData = fish.sourceFishData
         };
 
         storedFish.Add(copy);
@@ -79,7 +81,8 @@ public class AquariumStorageManager : MonoBehaviour
             fishName = string.IsNullOrEmpty(fish.fishName) ? "Ikan" : fish.fishName,
             baseValue = fish.basePrice,
             iconSprite = fish.fishIcon,
-            swimSprite = fish.fishIcon
+            swimSprite = fish.fishIcon,
+            sourceFishData = fish
         };
     }
 
@@ -105,6 +108,31 @@ public class AquariumStorageManager : MonoBehaviour
         if (!TryAddFish(sampleFish)) return false;
 
         sampleInventoryFish.Remove(sampleFish);
+        OnAquariumChanged?.Invoke();
+        return true;
+    }
+
+    // Mengembalikan ikan ke asalnya: InventoryManager (asli) atau SampleInventoryFish (dummy)
+    public bool TryReturnFishToOwner(StoredFishEntry fish)
+    {
+        if (fish == null) return false;
+        int index = storedFish.IndexOf(fish);
+        if (index < 0) return false;
+
+        if (fish.sourceFishData != null && InventoryManager.Instance != null)
+        {
+            if (!InventoryManager.Instance.AddFish(fish.sourceFishData))
+            {
+                Debug.LogWarning("[Aquarium] Inventory player penuh, tidak bisa mengambil ikan!");
+                return false;
+            }
+        }
+        else
+        {
+            sampleInventoryFish.Add(fish);
+        }
+
+        storedFish.RemoveAt(index);
         OnAquariumChanged?.Invoke();
         return true;
     }

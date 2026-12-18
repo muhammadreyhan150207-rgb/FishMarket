@@ -41,7 +41,7 @@ public class PlayerCatchFeed : MonoBehaviour
 
     private void LateUpdate()
     {
-        // Pastikan CatchPopupAnchor tetap di X = 0 dan tidak ter-flip
+        // Pastikan anchor selalu di X = 0 dan tidak ter-flip oleh parent (Boat/Player)
         Vector3 anchorPos = transform.localPosition;
         if (!Mathf.Approximately(anchorPos.x, 0f))
         {
@@ -49,15 +49,8 @@ public class PlayerCatchFeed : MonoBehaviour
             transform.localPosition = anchorPos;
         }
 
-        Vector3 anchorScale = transform.localScale;
-        float absAnchorX = Mathf.Abs(anchorScale.x) < 0.0001f ? 1f : Mathf.Abs(anchorScale.x);
-        if (!Mathf.Approximately(anchorScale.x, absAnchorX))
-        {
-            anchorScale.x = absAnchorX;
-            transform.localScale = anchorScale;
-        }
+        ForcePositiveWorldScaleX(transform);
 
-        // Pastikan popupGroup selalu di tengah X dan skala X positif (tidak mirror)
         if (popupGroup != null && popupGroup.gameObject.activeSelf)
         {
             Vector2 anchored = popupGroup.anchoredPosition;
@@ -67,13 +60,30 @@ public class PlayerCatchFeed : MonoBehaviour
                 popupGroup.anchoredPosition = anchored;
             }
 
-            Vector3 gScale = popupGroup.localScale;
-            float absGroupX = Mathf.Abs(gScale.x);
-            if (!Mathf.Approximately(gScale.x, absGroupX))
-            {
-                gScale.x = absGroupX;
-                popupGroup.localScale = gScale;
-            }
+            ForcePositiveWorldScaleX(popupGroup);
+        }
+
+        if (txtFishName != null)
+        {
+            ForcePositiveWorldScaleX(txtFishName.rectTransform);
+        }
+    }
+
+    private void ForcePositiveWorldScaleX(Transform target)
+    {
+        if (target == null) return;
+
+        float parentLossyX = target.parent != null ? target.parent.lossyScale.x : 1f;
+        float desiredSign = parentLossyX < 0f ? -1f : 1f;
+
+        Vector3 s = target.localScale;
+        float absX = Mathf.Abs(s.x) < 0.0001f ? 1f : Mathf.Abs(s.x);
+        float targetX = absX * desiredSign;
+
+        if (!Mathf.Approximately(s.x, targetX))
+        {
+            s.x = targetX;
+            target.localScale = s;
         }
     }
 

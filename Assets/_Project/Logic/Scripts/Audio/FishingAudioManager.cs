@@ -8,8 +8,11 @@ public class FishingAudioManager : MonoBehaviour
     [Tooltip("Centang Loop & Play On Awake di Inspector untuk BGM")]
     public AudioSource bgmSource;
 
-    [Tooltip("Untuk efek sekali bunyi: lempar umpan, strike & langkah kaki")]
+    [Tooltip("Untuk efek sekali bunyi: lempar umpan & strike")]
     public AudioSource sfxOneShotSource;
+
+    [Tooltip("Khusus langkah kaki (matikan Play On Awake & Loop agar langsung berhenti saat dilepas)")]
+    public AudioSource footstepSource;
 
     [Tooltip("Centang Loop (matikan Play On Awake) untuk suara roll pancingan")]
     public AudioSource reelLoopSource;
@@ -44,6 +47,7 @@ public class FishingAudioManager : MonoBehaviour
     private void Start()
     {
         PlayBgm();
+        StopFootstepSFX();
         StopBoatLoop();
     }
 
@@ -88,10 +92,10 @@ public class FishingAudioManager : MonoBehaviour
             reelLoopSource.Stop();
     }
 
-    // 5. SFX Langkah Kaki (Rumput / Kayu)
+    // 5a. SFX Langkah Kaki (Rumput / Kayu) - langsung berhenti saat dilepas & tidak numpuk
     public void PlayFootstepSFX(bool isWoodSurface)
     {
-        if (sfxOneShotSource == null) return;
+        if (footstepSource == null) return;
 
         AudioClip[] pool = isWoodSurface ? woodFootstepClips : grassFootstepClips;
         float volume = isWoodSurface ? woodStepVolume : grassStepVolume;
@@ -100,9 +104,25 @@ public class FishingAudioManager : MonoBehaviour
 
         int index = Random.Range(0, pool.Length);
         AudioClip chosen = pool[index];
-        if (chosen != null)
+        if (chosen == null) return;
+
+        footstepSource.loop = false;
+        footstepSource.volume = volume;
+
+        // Kalau sedang memutar klip yang sama dan belum habis, biarkan jalan biar tidak patah-patah saat A/D ditahan
+        if (footstepSource.isPlaying && footstepSource.clip == chosen)
+            return;
+
+        footstepSource.clip = chosen;
+        footstepSource.Play();
+    }
+
+    // 5b. Hentikan SFX Langkah Kaki seketika saat berhenti jalan
+    public void StopFootstepSFX()
+    {
+        if (footstepSource != null && footstepSource.isPlaying)
         {
-            sfxOneShotSource.PlayOneShot(chosen, volume);
+            footstepSource.Stop();
         }
     }
 

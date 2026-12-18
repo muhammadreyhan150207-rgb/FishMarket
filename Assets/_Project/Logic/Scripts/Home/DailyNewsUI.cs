@@ -9,6 +9,7 @@ public class DailyNewsUI : MonoBehaviour
     [Header("Panel Utama")]
     [SerializeField] private GameObject newsPanelRoot;
     [SerializeField] private Button closeButton;
+    [SerializeField] private UIPopupAnimator popupAnimator;
 
     [Header("Header & Konten Koran")]
     [SerializeField] private TMP_Text dayText;
@@ -45,6 +46,8 @@ public class DailyNewsUI : MonoBehaviour
 
     private void Awake()
     {
+        ResolvePopupAnimator();
+
         if (closeButton != null)
         {
             closeButton.onClick.RemoveAllListeners();
@@ -55,6 +58,14 @@ public class DailyNewsUI : MonoBehaviour
         {
             hasInitializedClosedState = true;
             TargetPanelObject.SetActive(false);
+        }
+    }
+
+    private void ResolvePopupAnimator()
+    {
+        if (popupAnimator == null && TargetPanelObject != null)
+        {
+            popupAnimator = TargetPanelObject.GetComponent<UIPopupAnimator>();
         }
     }
 
@@ -130,12 +141,21 @@ public class DailyNewsUI : MonoBehaviour
             gameObject.SetActive(true);
         }
 
-        panel.SetActive(true);
         panel.transform.SetAsLastSibling();
 
         if (marketRowsContainer != null && !marketRowsContainer.gameObject.activeSelf)
         {
             marketRowsContainer.gameObject.SetActive(true);
+        }
+
+        ResolvePopupAnimator();
+        if (popupAnimator != null)
+        {
+            popupAnimator.Open();
+        }
+        else
+        {
+            panel.SetActive(true);
         }
 
         SubscribeToManagerIfReady();
@@ -156,7 +176,16 @@ public class DailyNewsUI : MonoBehaviour
         ActivateAncestors(panel.transform);
         if (!panel.activeSelf)
         {
-            panel.SetActive(true);
+            ResolvePopupAnimator();
+            if (popupAnimator != null)
+            {
+                popupAnimator.Open();
+            }
+            else
+            {
+                panel.SetActive(true);
+            }
+
             panel.transform.SetAsLastSibling();
             RefreshUI();
             Canvas.ForceUpdateCanvases();
@@ -165,7 +194,15 @@ public class DailyNewsUI : MonoBehaviour
 
     public void ClosePanel()
     {
-        TargetPanelObject.SetActive(false);
+        ResolvePopupAnimator();
+        if (popupAnimator != null && TargetPanelObject.activeInHierarchy)
+        {
+            popupAnimator.Close();
+        }
+        else
+        {
+            TargetPanelObject.SetActive(false);
+        }
     }
 
     public void RefreshUI()

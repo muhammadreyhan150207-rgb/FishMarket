@@ -26,6 +26,11 @@ public class InventorySlotUI : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         }
     }
 
+    private void OnDisable()
+    {
+        ClearDragGhost();
+    }
+
     public void SetSlot(FishData fish)
     {
         boundFish = fish;
@@ -64,6 +69,7 @@ public class InventorySlotUI : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     {
         if (boundFish == null || rootCanvas == null) return;
 
+        ClearDragGhost();
         canvasGroup.alpha = 0.45f;
 
         dragGhost = new GameObject("InventoryFishDragGhost");
@@ -91,11 +97,20 @@ public class InventorySlotUI : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
     public void OnEndDrag(PointerEventData eventData)
     {
-        canvasGroup.alpha = 1f;
+        ClearDragGhost();
+    }
+
+    public void ClearDragGhost()
+    {
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 1f;
+        }
 
         if (dragGhost != null)
         {
             Destroy(dragGhost);
+            dragGhost = null;
         }
     }
 }

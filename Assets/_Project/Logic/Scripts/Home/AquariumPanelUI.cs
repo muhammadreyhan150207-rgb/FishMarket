@@ -11,6 +11,7 @@ public class AquariumPanelUI : MonoBehaviour
     public RectTransform terumbuKarangOverlay;
     public TMP_Text capacityText;
     public GameObject inventorySlotPrefab;
+    [SerializeField] private UIPopupAnimator popupAnimator;
 
     [Header("Pengaturan Ikan Berenang di UI")]
     public float defaultMoveSpeedX = 45f;
@@ -18,9 +19,23 @@ public class AquariumPanelUI : MonoBehaviour
     public float defaultBobFrequencyY = 2.5f;
     public bool spriteFacesRightByDefault = true;
     [Range(0.1f, 3f)] public float fishScaleMultiplier = 1f;
+    public float fishPaddingX = 12f;
+    public float fishPaddingY = 12f;
 
-    private readonly List<GameObject> spawnedFishObjects = new List<GameObject>();
+    [Header("Efek Ikan di Dalam Air")]
+    [Tooltip("Warna tint agar ikan terlihat menyatu di dalam air/kaca")]
+    public Color fishUnderwaterTint = new Color(0.75f, 0.90f, 1f, 0.85f);
+
+    private readonly Dictionary<StoredFishEntry, GameObject> spawnedFishMap = new Dictionary<StoredFishEntry, GameObject>();
     private readonly List<GameObject> spawnedSlotObjects = new List<GameObject>();
+
+    private void Awake()
+    {
+        if (popupAnimator == null)
+        {
+            popupAnimator = GetComponent<UIPopupAnimator>();
+        }
+    }
 
     private void OnEnable()
     {
@@ -40,16 +55,49 @@ public class AquariumPanelUI : MonoBehaviour
         }
     }
 
+    public void OpenPanel()
+    {
+        if (popupAnimator == null)
+            popupAnimator = GetComponent<UIPopupAnimator>();
+
+        transform.SetAsLastSibling();
+
+        if (popupAnimator != null)
+        {
+            popupAnimator.Open();
+        }
+        else
+        {
+            gameObject.SetActive(true);
+        }
+
+        RefreshAquariumView();
+    }
+
+    public void ClosePanel()
+    {
+        if (popupAnimator == null)
+            popupAnimator = GetComponent<UIPopupAnimator>();
+
+        if (popupAnimator != null && gameObject.activeInHierarchy)
+        {
+            popupAnimator.Close();
+        }
+        else
+        {
+            gameObject.SetActive(false);
+        }
+    }
+
     public void RefreshAquariumView()
     {
-        ClearSpawnedFish();
         ClearSpawnedSlots();
 
         if (AquariumStorageManager.Instance == null) return;
 
         UpdateCapacityLabel();
         RefreshInventoryList();
-        RefreshSwimmingFish();
+        SyncSwimmingFish();
     }
 
     private void RefreshInventoryList()
@@ -111,17 +159,25 @@ public class AquariumPanelUI : MonoBehaviour
         }
     }
 
-    private void RefreshSwimmingFish()
+    private void SyncSwimmingFish()
     {
         if (aquariumDropZone == null) return;
 
         IReadOnlyList<StoredFishEntry> fishes = AquariumStorageManager.Instance.StoredFish;
-        Rect area = aquariumDropZone.rect;
+        HashSet<StoredFishEntry> currentSet = new HashSet<StoredFishEntry>();
 
+        Rect area = aquariumDropZone.rect;
         for (int i = 0; i < fishes.Count; i++)
         {
             StoredFishEntry fish = fishes[i];
             if (fish == null) continue;
+
+            currentSet.Add(fish);
+
+            if (spawnedFishMap.ContainsKey(fish) && spawnedFishMap[fish] != null)
+            {
+                continue;
+            }
 
             Sprite spriteToUse = fish.swimSprite != null ? fish.swimSprite : fish.iconSprite;
             if (spriteToUse == null) continue;
@@ -136,23 +192,54 @@ public class AquariumPanelUI : MonoBehaviour
             }
 
             Image img = fishObj.GetComponent<Image>();
-            img.raycastTarget = false;
+            img.raycastTarget = true;
+            img.color = fishUnderwaterTint;
+
+            Button btn = fishObj.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            StoredFishEntry capturedFish = fish;
+            btn.onClick.AddListener(() =>
+            {
+                if (AquariumStorageManager.Instance != null)
+                {
+                    AquariumStorageManager.Instance.TryReturnFishToOwner(capturedFish);
+                }
+            });
 
             UIAquariumFishMover mover = fishObj.GetComponent<UIAquariumFishMover>();
             mover.moveSpeedX = defaultMoveSpeedX;
             mover.bobAmplitudeY = defaultBobAmplitudeY;
             mover.bobFrequencyY = defaultBobFrequencyY;
             mover.spriteFacesRightByDefault = spriteFacesRightByDefault;
+            mover.paddingX = fishPaddingX;
+            mover.paddingY = fishPaddingY;
 
             float padX = Mathf.Max(20f, area.width * 0.25f);
             float padY = Mathf.Max(20f, area.height * 0.25f);
             float randomX = Random.Range(area.xMin + padX, area.xMax - padX);
             float randomY = Random.Range(area.yMin + padY, area.yMax - padY);
 
-            mover.Initialize(aquariumDropZone, spriteToUse, new Vector2(randomX, randomY));
-            fishObj.transform.localScale = Vector3.one * fishScaleMultiplier;
+            mover.Initialize(aquariumDropZone, spriteToUse, new Vector2(randomX, randomY), fishScaleMultiplier);
 
-            spawnedFishObjects.Add(fishObj);
+            spawnedFishMap[fish] = fishObj;
+        }
+
+        List<StoredFishEntry> toRemove = new List<StoredFishEntry>();
+        foreach (var kvp in spawnedFishMap)
+        {
+            if (!currentSet.Contains(kvp.Key) || kvp.Value == null)
+            {
+                if (kvp.Value != null)
+                {
+                    Destroy(kvp.Value);
+                }
+                toRemove.Add(kvp.Key);
+            }
+        }
+
+        for (int i = 0; i < toRemove.Count; i++)
+        {
+            spawnedFishMap.Remove(toRemove[i]);
         }
     }
 
@@ -160,18 +247,6 @@ public class AquariumPanelUI : MonoBehaviour
     {
         if (capacityText == null || AquariumStorageManager.Instance == null) return;
         capacityText.text = $"{AquariumStorageManager.Instance.CurrentCount} / {AquariumStorageManager.Instance.MaxCapacity}";
-    }
-
-    private void ClearSpawnedFish()
-    {
-        for (int i = 0; i < spawnedFishObjects.Count; i++)
-        {
-            if (spawnedFishObjects[i] != null)
-            {
-                Destroy(spawnedFishObjects[i]);
-            }
-        }
-        spawnedFishObjects.Clear();
     }
 
     private void ClearSpawnedSlots()

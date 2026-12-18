@@ -10,6 +10,10 @@ public class BoatController : MonoBehaviour
     [SerializeField] private float boardRadius = 2.2f;
     [SerializeField] private float maxDockExitDistance = 2.5f;
 
+    [Header("Flip Arah Perahu & Player")]
+    [SerializeField] private Transform boatVisualToFlip;
+    [SerializeField] private bool spriteFacesRightByDefault = true;
+
     [Header("Gerak Sampan di Atas Air")]
     [SerializeField] private float boatMoveSpeed = 5.5f;
     [SerializeField] private float boatAcceleration = 35f;
@@ -27,6 +31,10 @@ public class BoatController : MonoBehaviour
     [Header("Gravitasi Player Saat Turun")]
     [SerializeField] private float playerExitGravityScale = 2.5f;
 
+    [Header("SFX Sampan Jalan")]
+    [SerializeField] private bool enableBoatMoveSFX = true;
+    [SerializeField] private float minSpeedForSound = 0.15f;
+
     private Rigidbody2D boatRb;
     private Transform playerTransform;
     private Rigidbody2D playerRb;
@@ -38,6 +46,8 @@ public class BoatController : MonoBehaviour
     private bool isPlayerOnBoat = false;
     private float boatInputX;
     private float currentBoatSpeedX;
+    private bool lastBoatMovingState = false;
+    private int boatFacingDirection = 1;
 
     private void Awake()
     {
@@ -49,6 +59,11 @@ public class BoatController : MonoBehaviour
 
         boatCollider = GetComponent<Collider2D>();
         boatBoxCollider = GetComponent<BoxCollider2D>();
+
+        if (boatVisualToFlip == null)
+        {
+            boatVisualToFlip = transform;
+        }
 
         if (playerController == null)
             playerController = FindFirstObjectByType<PlayerController>();
@@ -81,6 +96,32 @@ public class BoatController : MonoBehaviour
         }
 
         boatInputX = isPlayerOnBoat ? Input.GetAxisRaw("Horizontal") : 0f;
+
+        if (isPlayerOnBoat && Mathf.Abs(boatInputX) > 0.01f)
+        {
+            int newDir = boatInputX > 0f ? 1 : -1;
+            if (newDir != boatFacingDirection)
+            {
+                boatFacingDirection = newDir;
+                ApplyBoatAndPlayerFlip();
+            }
+        }
+    }
+
+    private void ApplyBoatAndPlayerFlip()
+    {
+        if (boatVisualToFlip != null)
+        {
+            float signX = spriteFacesRightByDefault ? boatFacingDirection : -boatFacingDirection;
+            Vector3 scale = boatVisualToFlip.localScale;
+            scale.x = Mathf.Abs(scale.x) * signX;
+            boatVisualToFlip.localScale = scale;
+        }
+
+        if (playerController != null)
+        {
+            playerController.SetFacingDirection(boatFacingDirection);
+        }
     }
 
     private void FixedUpdate()
@@ -102,9 +143,36 @@ public class BoatController : MonoBehaviour
         Vector2 nextPos = new Vector2(boatRb.position.x + actualDeltaX, boatRb.position.y);
         boatRb.MovePosition(nextPos);
 
+        bool isActuallyMoving = isPlayerOnBoat
+            && Mathf.Abs(actualDeltaX) > 0.0001f
+            && Mathf.Abs(currentBoatSpeedX) >= minSpeedForSound;
+
+        UpdateBoatSound(isActuallyMoving);
+
         if (isPlayerOnBoat && seatPoint != null && playerTransform != null)
         {
             playerTransform.position = seatPoint.position;
+        }
+    }
+
+    private void UpdateBoatSound(bool isMoving)
+    {
+        bool shouldPlay = enableBoatMoveSFX && isMoving;
+        if (shouldPlay == lastBoatMovingState) return;
+
+        lastBoatMovingState = shouldPlay;
+        if (FishingAudioManager.Instance != null)
+        {
+            FishingAudioManager.Instance.SetBoatMoving(shouldPlay);
+        }
+    }
+
+    private void StopBoatSoundImmediate()
+    {
+        lastBoatMovingState = false;
+        if (FishingAudioManager.Instance != null)
+        {
+            FishingAudioManager.Instance.StopBoatLoop();
         }
     }
 
@@ -150,6 +218,7 @@ public class BoatController : MonoBehaviour
 
         isPlayerOnBoat = true;
         currentBoatSpeedX = 0f;
+        StopBoatSoundImmediate();
 
         if (playerController != null)
             playerController.SetOnBoat(true);
@@ -164,6 +233,8 @@ public class BoatController : MonoBehaviour
         if (playerCollider != null && boatCollider != null)
             Physics2D.IgnoreCollision(playerCollider, boatCollider, true);
 
+        ApplyBoatAndPlayerFlip();
+
         if (seatPoint != null)
             playerTransform.position = seatPoint.position;
     }
@@ -175,6 +246,7 @@ public class BoatController : MonoBehaviour
         isPlayerOnBoat = false;
         boatInputX = 0f;
         currentBoatSpeedX = 0f;
+        StopBoatSoundImmediate();
 
         if (playerCollider != null && boatCollider != null)
             Physics2D.IgnoreCollision(playerCollider, boatCollider, false);
@@ -190,6 +262,11 @@ public class BoatController : MonoBehaviour
 
         if (playerController != null)
             playerController.SetOnBoat(false);
+    }
+
+    private void OnDisable()
+    {
+        StopBoatSoundImmediate();
     }
 
     private void OnDrawGizmosSelected()
