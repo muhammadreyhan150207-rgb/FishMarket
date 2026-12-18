@@ -18,6 +18,7 @@ public class CircularFishingMinigame : MonoBehaviour
 
     [Header("UI References")]
     public GameObject minigamePanel;
+    [SerializeField] private UIPopupAnimator panelAnimator;
     public RectTransform circularTrack;
     public RectTransform catchZone;
     public RectTransform fishIcon;
@@ -90,8 +91,23 @@ public class CircularFishingMinigame : MonoBehaviour
     private Vector2 prevFishPos;
     private bool hasPrevFishPos = false;
 
+    private void Awake()
+    {
+        ResolvePanelAnimator();
+    }
+
+    private void ResolvePanelAnimator()
+    {
+        if (panelAnimator == null && minigamePanel != null)
+        {
+            panelAnimator = minigamePanel.GetComponent<UIPopupAnimator>();
+        }
+    }
+
     private void Start()
     {
+        ResolvePanelAnimator();
+
         if (minigamePanel != null)
             minigamePanel.SetActive(false);
 
@@ -267,8 +283,15 @@ public class CircularFishingMinigame : MonoBehaviour
         if (fishIcon != null)
             fishIcon.localScale = Vector3.one;
 
-        if (minigamePanel != null)
+        ResolvePanelAnimator();
+        if (panelAnimator != null)
+        {
+            panelAnimator.Open();
+        }
+        else if (minigamePanel != null)
+        {
             minigamePanel.SetActive(true);
+        }
 
         FishingAudioManager.Instance?.StartReelLoop();
         Debug.Log("Minigame dimulai!");
@@ -428,8 +451,15 @@ public class CircularFishingMinigame : MonoBehaviour
             fishingCoroutine = null;
         }
 
-        if (minigamePanel != null)
+        ResolvePanelAnimator();
+        if (panelAnimator != null && minigamePanel != null && minigamePanel.activeInHierarchy)
+        {
+            panelAnimator.Close();
+        }
+        else if (minigamePanel != null)
+        {
             minigamePanel.SetActive(false);
+        }
 
         if (resultState == FishingState.Success)
         {

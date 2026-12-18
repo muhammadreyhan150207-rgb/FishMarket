@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: e3910b4521480e7489254df819ab9a6e
+guid: 9925cb19620104b468e3d0c16bae84a0
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -4590694249599539007
-    second: koran_0
+      213: 566092001214712366
+    second: koran 1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: koran_0
+      name: koran 1_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 48
-        height: 33
+        width: 184
+        height: 136
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1c8e03c07e39a40c0800000000000000
-      internalID: -4590694249599539007
+      spriteID: e2ac7920da92bd700800000000000000
+      internalID: 566092001214712366
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      koran_0: -4590694249599539007
+      koran 1_0: 566092001214712366
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

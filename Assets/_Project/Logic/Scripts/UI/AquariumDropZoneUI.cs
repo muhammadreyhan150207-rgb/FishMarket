@@ -11,6 +11,8 @@ public class AquariumDropZoneUI : MonoBehaviour, IDropHandler
         InventorySlotUI invSlot = eventData.pointerDrag.GetComponent<InventorySlotUI>();
         if (invSlot != null && invSlot.BoundFish != null)
         {
+            invSlot.ClearDragGhost(); // Langsung hapus ghost icon agar tidak ngecap di layar
+
             bool moved = AquariumStorageManager.Instance.TryMoveFromPlayerInventory(invSlot.BoundFish);
             if (!moved)
             {

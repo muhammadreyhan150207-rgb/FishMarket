@@ -4,10 +4,16 @@ using UnityEngine;
 public class PlayerController : MonoBehaviour
 {
     [Header("Movement Settings")]
-    [SerializeField] private float moveSpeed = 7f;
+    [SerializeField] private float moveSpeed = 2f;
     [SerializeField] private float acceleration = 45f;
     [SerializeField] private float deceleration = 50f;
     [SerializeField] private float maxFallSpeed = -18f;
+
+    [Header("Batas Mentok Scene (Opsional)")]
+    [SerializeField] private bool useHorizontalBounds = false;
+    [SerializeField] private float minX = -10f;
+    [SerializeField] private float maxX = 10f;
+    [SerializeField] private bool zeroVelocityAtBounds = true;
 
     [Header("Jump & Ground Check (Opsional)")]
     [SerializeField] private bool allowJump = true;
@@ -25,122 +31,252 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private Transform visualToFlip;
 
     private Rigidbody2D rb;
-    private float moveInput;
+    private float moveInputX;
     private bool isGrounded;
+    private bool isWoodSurface;
+    private bool wasWoodSurface;
+    private bool hasSurfaceState;
     private bool isOnBoat;
-    private bool isOnWoodSurface;
     private float stepTimer;
-
-    public bool IsOnBoat => isOnBoat;
+    private int facingDirection = 1;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
-    }
+        rb.constraints = RigidbodyConstraints2D.FreezeRotation;
 
-    public void SetOnBoat(bool onBoat)
-    {
-        isOnBoat = onBoat;
-        if (onBoat)
+        if (visualToFlip == null)
         {
-            moveInput = 0f;
-            isGrounded = false;
-            stepTimer = 0f;
+            visualToFlip = transform;
         }
     }
 
     private void Update()
     {
-        moveInput = Input.GetAxisRaw("Horizontal");
-
         if (isOnBoat)
         {
-            FlipCharacter();
+            moveInputX = 0f;
+            stepTimer = 0f;
+            StopFootstep();
             return;
+        }
+
+        moveInputX = Input.GetAxisRaw("Horizontal");
+
+        if (Mathf.Abs(moveInputX) > 0.01f)
+        {
+            int newDir = moveInputX > 0f ? 1 : -1;
+            if (newDir != facingDirection)
+            {
+                facingDirection = newDir;
+                ApplyFlip();
+            }
+        }
+        else
+        {
+            stepTimer = 0f;
         }
 
         CheckGroundAndSurface();
-        FlipCharacter();
-        HandleFootsteps();
 
-        if (allowJump && Input.GetButtonDown("Jump") && isGrounded)
+        if (allowJump && isGrounded && Input.GetButtonDown("Jump"))
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+            isGrounded = false;
             stepTimer = 0f;
-        }
-    }
-
-    private void CheckGroundAndSurface()
-    {
-        isGrounded = false;
-        isOnWoodSurface = false;
-
-        if (groundCheck == null) return;
-
-        Collider2D hit = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
-        if (hit != null)
-        {
-            isGrounded = true;
-            isOnWoodSurface = hit.CompareTag(woodSurfaceTag);
-        }
-    }
-
-    private void HandleFootsteps()
-    {
-        if (!enableFootstepSFX || !isGrounded || isOnBoat)
-        {
-            stepTimer = 0f;
-            return;
+            StopFootstep();
         }
 
-        bool isMovingHorizontal = Mathf.Abs(moveInput) > 0.01f && Mathf.Abs(rb.linearVelocity.x) > 0.2f;
-        if (!isMovingHorizontal)
-        {
-            stepTimer = 0f;
-            return;
-        }
-
-        stepTimer -= Time.deltaTime;
-        if (stepTimer <= 0f)
-        {
-            stepTimer = stepInterval;
-            if (FishingAudioManager.Instance != null)
-            {
-                FishingAudioManager.Instance.PlayFootstepSFX(isOnWoodSurface);
-            }
-        }
+        HandleFootstepSFX();
     }
 
     private void FixedUpdate()
     {
         if (isOnBoat) return;
 
-        float targetSpeedX = moveInput * moveSpeed;
-        float speedDiff = targetSpeedX - rb.linearVelocity.x;
-        float accelRate = (Mathf.Abs(targetSpeedX) > 0.01f) ? acceleration : deceleration;
+        float targetSpeedX = moveInputX * moveSpeed;
+        float rate = Mathf.Abs(moveInputX) > 0.01f ? acceleration : deceleration;
+        float newVelX = Mathf.MoveTowards(rb.linearVelocity.x, targetSpeedX, rate * Time.fixedDeltaTime);
 
-        float newX = Mathf.MoveTowards(rb.linearVelocity.x, targetSpeedX, accelRate * Time.fixedDeltaTime);
+        float newVelY = rb.linearVelocity.y;
+        if (newVelY < maxFallSpeed)
+        {
+            newVelY = maxFallSpeed;
+        }
 
-        // Batasi kecepatan jatuh maksimal (terminal velocity) agar gravitasi tetap terkontrol
-        float newY = Mathf.Max(rb.linearVelocity.y, maxFallSpeed);
+        rb.linearVelocity = new Vector2(newVelX, newVelY);
 
-        rb.linearVelocity = new Vector2(newX, newY);
+        ApplyHorizontalBounds();
     }
 
-    private void FlipCharacter()
+    private void ApplyHorizontalBounds()
     {
-        if (Mathf.Abs(moveInput) < 0.01f) return;
+        if (!useHorizontalBounds) return;
 
-        Transform targetFlip = visualToFlip != null ? visualToFlip : transform;
-        Vector3 scale = targetFlip.localScale;
-        scale.x = Mathf.Sign(moveInput) * Mathf.Abs(scale.x);
-        targetFlip.localScale = scale;
+        float lower = Mathf.Min(minX, maxX);
+        float upper = Mathf.Max(minX, maxX);
+
+        Vector2 pos = rb.position;
+        float clampedX = Mathf.Clamp(pos.x, lower, upper);
+
+        if (!Mathf.Approximately(clampedX, pos.x))
+        {
+            pos.x = clampedX;
+            rb.position = pos;
+
+            if (zeroVelocityAtBounds)
+            {
+                Vector2 vel = rb.linearVelocity;
+                if ((clampedX <= lower && vel.x < 0f) || (clampedX >= upper && vel.x > 0f))
+                {
+                    vel.x = 0f;
+                    rb.linearVelocity = vel;
+                }
+            }
+        }
+    }
+
+    public void SetHorizontalBounds(float newMinX, float newMaxX, bool enabled = true)
+    {
+        minX = newMinX;
+        maxX = newMaxX;
+        useHorizontalBounds = enabled;
+    }
+
+    private void CheckGroundAndSurface()
+    {
+        isGrounded = false;
+        isWoodSurface = false;
+
+        if (groundCheck == null || groundLayer.value == 0) return;
+
+        Collider2D hit = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+        if (hit != null)
+        {
+            isGrounded = true;
+            isWoodSurface = IsWoodCollider(hit);
+        }
+    }
+
+    private bool IsWoodCollider(Collider2D col)
+    {
+        if (string.IsNullOrEmpty(woodSurfaceTag)) return false;
+
+        if (col.CompareTag(woodSurfaceTag)) return true;
+        if (col.transform.parent != null && col.transform.parent.CompareTag(woodSurfaceTag)) return true;
+        if (col.transform.root != null && col.transform.root.CompareTag(woodSurfaceTag)) return true;
+
+        return false;
+    }
+
+    private void HandleFootstepSFX()
+    {
+        bool isActivelyWalking = enableFootstepSFX
+            && !isOnBoat
+            && isGrounded
+            && Mathf.Abs(moveInputX) > 0.01f
+            && Mathf.Abs(rb.linearVelocity.x) > 0.1f;
+
+        if (!isActivelyWalking)
+        {
+            stepTimer = 0f;
+            hasSurfaceState = false;
+            StopFootstep();
+            return;
+        }
+
+        if (hasSurfaceState && isWoodSurface != wasWoodSurface)
+        {
+            StopFootstep();
+            PlayFootstepForCurrentSurface();
+            stepTimer = stepInterval;
+        }
+        else if (!hasSurfaceState)
+        {
+            PlayFootstepForCurrentSurface();
+            stepTimer = stepInterval;
+        }
+        else
+        {
+            stepTimer -= Time.deltaTime;
+            if (stepTimer <= 0f)
+            {
+                PlayFootstepForCurrentSurface();
+                stepTimer = stepInterval;
+            }
+        }
+
+        wasWoodSurface = isWoodSurface;
+        hasSurfaceState = true;
+    }
+
+    private void PlayFootstepForCurrentSurface()
+    {
+        if (FishingAudioManager.Instance == null) return;
+        FishingAudioManager.Instance.PlayFootstepSFX(isWoodSurface);
+    }
+
+    private void StopFootstep()
+    {
+        if (FishingAudioManager.Instance != null)
+        {
+            FishingAudioManager.Instance.StopFootstepSFX();
+        }
+    }
+
+    public void SetFacingDirection(int direction)
+    {
+        if (direction == 0) return;
+        int normalizedDir = direction > 0 ? 1 : -1;
+        if (normalizedDir == facingDirection) return;
+
+        facingDirection = normalizedDir;
+        ApplyFlip();
+    }
+
+    private void ApplyFlip()
+    {
+        Vector3 scale = visualToFlip.localScale;
+        scale.x = Mathf.Abs(scale.x) * facingDirection;
+        visualToFlip.localScale = scale;
+    }
+
+    public void SetOnBoat(bool onBoat)
+    {
+        isOnBoat = onBoat;
+        if (isOnBoat)
+        {
+            moveInputX = 0f;
+            stepTimer = 0f;
+            hasSurfaceState = false;
+            StopFootstep();
+            if (rb != null)
+            {
+                rb.linearVelocity = Vector2.zero;
+            }
+        }
+    }
+
+    private void OnDisable()
+    {
+        hasSurfaceState = false;
+        StopFootstep();
     }
 
     private void OnDrawGizmosSelected()
     {
-        if (groundCheck == null) return;
-        Gizmos.color = Color.green;
-        Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
+        if (groundCheck != null)
+        {
+            Gizmos.color = Color.green;
+            Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
+        }
+
+        if (useHorizontalBounds)
+        {
+            float y = transform.position.y;
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawLine(new Vector3(minX, y - 2f, 0f), new Vector3(minX, y + 2f, 0f));
+            Gizmos.DrawLine(new Vector3(maxX, y - 2f, 0f), new Vector3(maxX, y + 2f, 0f));
+        }
     }
 }

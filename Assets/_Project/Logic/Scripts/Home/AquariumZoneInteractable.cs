@@ -10,6 +10,7 @@ public class AquariumZoneInteractable : MonoBehaviour
 {
     [Header("Referensi UI Akuarium")]
     [SerializeField] private GameObject aquariumPanel;
+    [SerializeField] private UIPopupAnimator popupAnimator;
     [SerializeField] private Button closeButton;
     [SerializeField] private TMP_Text capacityText;
     [SerializeField] private Transform inventoryListContainer;
@@ -30,6 +31,8 @@ public class AquariumZoneInteractable : MonoBehaviour
 
     private void Awake()
     {
+        ResolvePopupAnimator();
+
         if (aquariumPanel != null)
         {
             aquariumPanel.SetActive(false);
@@ -39,6 +42,14 @@ public class AquariumZoneInteractable : MonoBehaviour
         {
             closeButton.onClick.RemoveAllListeners();
             closeButton.onClick.AddListener(ClosePanel);
+        }
+    }
+
+    private void ResolvePopupAnimator()
+    {
+        if (popupAnimator == null && aquariumPanel != null)
+        {
+            popupAnimator = aquariumPanel.GetComponent<UIPopupAnimator>();
         }
     }
 
@@ -91,17 +102,38 @@ public class AquariumZoneInteractable : MonoBehaviour
     public void OpenPanel()
     {
         if (aquariumPanel == null) return;
+
         interactCooldown = 0.15f;
-        aquariumPanel.SetActive(true);
         aquariumPanel.transform.SetAsLastSibling();
+
+        ResolvePopupAnimator();
+        if (popupAnimator != null)
+        {
+            popupAnimator.Open();
+        }
+        else
+        {
+            aquariumPanel.SetActive(true);
+        }
+
         RefreshUI();
     }
 
     public void ClosePanel()
     {
         if (aquariumPanel == null) return;
+
         interactCooldown = 0.15f;
-        aquariumPanel.SetActive(false);
+        ResolvePopupAnimator();
+
+        if (popupAnimator != null && aquariumPanel.activeInHierarchy)
+        {
+            popupAnimator.Close();
+        }
+        else
+        {
+            aquariumPanel.SetActive(false);
+        }
     }
 
     public void RefreshUI()

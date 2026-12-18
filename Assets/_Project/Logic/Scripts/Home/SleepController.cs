@@ -4,8 +4,6 @@ using TMPro;
 
 public class SleepController : MonoBehaviour
 {
-    private static bool hasPlayedInitialDayIntro = false;
-
     [Header("Interaksi Tempat Tidur")]
     [SerializeField] private KeyCode sleepKey = KeyCode.E;
     [SerializeField] private GameObject promptObject;
@@ -27,6 +25,9 @@ public class SleepController : MonoBehaviour
     [Header("Kunci Gerak Player")]
     [SerializeField] private PlayerController playerController;
 
+    // Static agar tetap tersimpan meskipun pindah scene
+    private static int lastShownIntroDay = -1;
+
     private bool isPlayerInRange = false;
     private bool isSleeping = false;
     private bool isPlayingIntro = false;
@@ -34,14 +35,16 @@ public class SleepController : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
     {
-        hasPlayedInitialDayIntro = false;
+        lastShownIntroDay = -1;
     }
 
     private void Start()
     {
         if (promptObject != null) promptObject.SetActive(false);
 
-        bool shouldPlayIntro = playDayOneIntroOnStart && !hasPlayedInitialDayIntro;
+        int currentDay = GetCurrentDayNumber();
+        bool alreadyShownThisDay = lastShownIntroDay == currentDay;
+        bool shouldPlayIntro = playDayOneIntroOnStart && !alreadyShownThisDay;
 
         if (blankScreenGroup != null)
         {
@@ -61,7 +64,7 @@ public class SleepController : MonoBehaviour
 
         if (shouldPlayIntro)
         {
-            hasPlayedInitialDayIntro = true;
+            lastShownIntroDay = currentDay;
             StartCoroutine(PlayStartDayRoutine());
         }
     }
@@ -160,6 +163,8 @@ public class SleepController : MonoBehaviour
         }
 
         int dayNumber = GetCurrentDayNumber();
+        lastShownIntroDay = dayNumber;
+
         if (dayText != null)
             dayText.text = $"Day {dayNumber}";
 
@@ -185,7 +190,6 @@ public class SleepController : MonoBehaviour
         if (playerController != null)
             playerController.enabled = true;
 
-        isSleeping = true;
         isSleeping = false;
         if (isPlayerInRange && promptObject != null)
             promptObject.SetActive(true);
