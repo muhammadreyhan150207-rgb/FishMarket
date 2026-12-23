@@ -412,7 +412,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AquariumStorageManager
   maxCapacity: 5
   storedFish: []
-  spawnSampleFishOnStart: 1
+  spawnSampleFishOnStart: 0
   sampleInventoryFish:
   - fishId: kembung
     fishName: kembung
@@ -2102,7 +2102,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 2b2d7a302836fcd4684721eda73fb8a9, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9458f9c80fcc34240833dc89e3ba2c8f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -2516,7 +2516,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &929655742
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2868,7 +2868,7 @@ Transform:
   m_GameObject: {fileID: 1248843605}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.056, y: -1.45, z: 0}
+  m_LocalPosition: {x: -6.062, y: -1.45, z: 0}
   m_LocalScale: {x: 0.8, y: 0.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

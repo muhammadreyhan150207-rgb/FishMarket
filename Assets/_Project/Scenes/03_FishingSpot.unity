@@ -2223,8 +2223,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Nama Ikan
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 365654f708e38a64e9b9ec351f715112, type: 2}
-  m_sharedMaterial: {fileID: 3997042700543540989, guid: 365654f708e38a64e9b9ec351f715112, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 3268d230d21d87f4fac4151ebecc0756, type: 2}
+  m_sharedMaterial: {fileID: -573638958802904185, guid: 3268d230d21d87f4fac4151ebecc0756, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

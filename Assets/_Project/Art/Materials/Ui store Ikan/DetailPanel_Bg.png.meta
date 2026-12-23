@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 8febfecf7fda6f04089437f943d0be5b
+guid: 2a865214edaae0c4fbac06fdb2696e54
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 8241510185658096200
-    second: BG kamar_0
+      213: -707477626890992930
+    second: DetailPanel_Bg_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: BG kamar_0
+      name: DetailPanel_Bg_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 688
-        height: 384
+        width: 84
+        height: 100
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 84a1ae439d9bf5270800000000000000
-      internalID: 8241510185658096200
+      spriteID: ed240a2c8d88e26f0800000000000000
+      internalID: -707477626890992930
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      BG kamar_0: 8241510185658096200
+      DetailPanel_Bg_0: -707477626890992930
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
