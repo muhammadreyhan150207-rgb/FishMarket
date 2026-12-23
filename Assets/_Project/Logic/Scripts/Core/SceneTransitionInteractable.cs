@@ -13,7 +13,11 @@ public class SceneSignpostZone : MonoBehaviour
     public TMP_Text indicatorText;
     public KeyCode interactKey = KeyCode.E;
 
+    [Header("Audio Pintu")]
+    public bool useDoorSfxWhenAvailable = true;
+
     private bool isPlayerNear = false;
+    private bool isLoading = false;
 
     private void Start()
     {
@@ -25,7 +29,7 @@ public class SceneSignpostZone : MonoBehaviour
 
     private void Update()
     {
-        if (!isPlayerNear) return;
+        if (!isPlayerNear || isLoading) return;
 
         if (Input.GetKeyDown(interactKey))
         {
@@ -35,7 +39,14 @@ public class SceneSignpostZone : MonoBehaviour
 
     public void LoadTargetScene()
     {
-        if (string.IsNullOrEmpty(targetSceneName)) return;
+        if (string.IsNullOrEmpty(targetSceneName) || isLoading) return;
+        isLoading = true;
+
+        if (useDoorSfxWhenAvailable && HomeAudioController.Instance != null)
+        {
+            HomeAudioController.Instance.LoadSceneWithDoorSfx(targetSceneName);
+            return;
+        }
 
         if (SceneLoader.Instance != null)
         {

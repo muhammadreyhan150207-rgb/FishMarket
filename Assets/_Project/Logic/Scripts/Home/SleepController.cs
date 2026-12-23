@@ -21,6 +21,7 @@ public class SleepController : MonoBehaviour
     [Header("Intro Day 1 Saat Mulai Play")]
     [SerializeField] private bool playDayOneIntroOnStart = true;
     [SerializeField] private float startIntroDelay = 0.1f;
+    [SerializeField] private bool playExtraSfxOnStartIntro = false;
 
     [Header("Kunci Gerak Player")]
     [SerializeField] private PlayerController playerController;
@@ -106,6 +107,9 @@ public class SleepController : MonoBehaviour
         if (startIntroDelay > 0f)
             yield return new WaitForSeconds(startIntroDelay);
 
+        if (playExtraSfxOnStartIntro)
+            HomeAudioController.Instance?.PlaySleepTransitionExtraSfx();
+
         int dayNumber = GetCurrentDayNumber();
         if (dayText != null)
             dayText.text = $"Day {dayNumber}";
@@ -161,6 +165,9 @@ public class SleepController : MonoBehaviour
             if (DayManager.Instance != null)
                 DailyCycleAndMarketManager.Instance.currentDay = DayManager.Instance.CurrentDay;
         }
+
+        // Sela transisi blank screen sebelum memunculkan teks "Day X"
+        HomeAudioController.Instance?.PlaySleepTransitionExtraSfx();
 
         int dayNumber = GetCurrentDayNumber();
         lastShownIntroDay = dayNumber;
