@@ -212,8 +212,13 @@ public class PlayerController : MonoBehaviour
 
     private void PlayFootstepForCurrentSurface()
     {
-        if (FishingAudioManager.Instance == null) return;
-        FishingAudioManager.Instance.PlayFootstepSFX(isWoodSurface);
+        if (FishingAudioManager.Instance != null)
+        {
+            FishingAudioManager.Instance.PlayFootstepSFX(isWoodSurface);
+            return;
+        }
+
+        HomeAudioController.Instance?.PlayWalkSfx();
     }
 
     private void StopFootstep()

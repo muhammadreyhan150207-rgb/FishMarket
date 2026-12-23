@@ -133,6 +133,8 @@ public class DailyNewsUI : MonoBehaviour
 
     public void OpenPanel()
     {
+        bool wasClosed = !TargetPanelObject.activeInHierarchy;
+
         GameObject panel = TargetPanelObject;
         ActivateAncestors(panel.transform);
 
@@ -156,6 +158,11 @@ public class DailyNewsUI : MonoBehaviour
         else
         {
             panel.SetActive(true);
+        }
+
+        if (wasClosed)
+        {
+            HomeAudioController.Instance?.PlayOpenNewspaperSfx();
         }
 
         SubscribeToManagerIfReady();
@@ -185,6 +192,8 @@ public class DailyNewsUI : MonoBehaviour
             {
                 panel.SetActive(true);
             }
+
+            HomeAudioController.Instance?.PlayOpenNewspaperSfx();
 
             panel.transform.SetAsLastSibling();
             RefreshUI();

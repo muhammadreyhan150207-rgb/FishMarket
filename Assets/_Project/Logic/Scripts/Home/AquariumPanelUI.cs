@@ -13,6 +13,9 @@ public class AquariumPanelUI : MonoBehaviour
     public GameObject inventorySlotPrefab;
     [SerializeField] private UIPopupAnimator popupAnimator;
 
+    [Header("Audio Akuarium")]
+    [SerializeField] private bool playOpenAquariumSfxOnOpen = true;
+
     [Header("Pengaturan Ikan Berenang di UI")]
     public float defaultMoveSpeedX = 45f;
     public float defaultBobAmplitudeY = 10f;
@@ -53,6 +56,9 @@ public class AquariumPanelUI : MonoBehaviour
         {
             AquariumStorageManager.Instance.OnAquariumChanged -= RefreshAquariumView;
         }
+
+        // Jaga-jaga kalau panel ditutup langsung lewat SetActive(false) / animasi luar
+        HomeAudioController.Instance?.SetAquariumOpen(false, playOpenSfx: false);
     }
 
     public void OpenPanel()
@@ -71,11 +77,14 @@ public class AquariumPanelUI : MonoBehaviour
             gameObject.SetActive(true);
         }
 
+        HomeAudioController.Instance?.SetAquariumOpen(true, playOpenSfx: playOpenAquariumSfxOnOpen);
         RefreshAquariumView();
     }
 
     public void ClosePanel()
     {
+        HomeAudioController.Instance?.SetAquariumOpen(false, playOpenSfx: false);
+
         if (popupAnimator == null)
             popupAnimator = GetComponent<UIPopupAnimator>();
 
