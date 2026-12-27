@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: Fish_Terbang
   m_EditorClassIdentifier: Assembly-CSharp::FishData
   fishName: Ikan Terbang
-  description: Deskripsi ikan...
+  description: Perenang permukaan yang jarang tertangkap. Sering diburu kolektor
+    saat cuaca dan berita laut mendukung.
   fishIcon: {fileID: 21300000, guid: 6d523738d7307d348a909643bc6fe4fd, type: 3}
   rarity: 1
-  basePrice: 20
+  basePrice: 45
   movementSpeed: 160
   catchDifficulty: 1

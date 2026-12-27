@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: Fish_Pari
   m_EditorClassIdentifier: Assembly-CSharp::FishData
   fishName: Ikan Pari
-  description: Deskripsi ikan...
+  description: Ikan dasar laut bertubuh lebar yang sulit ditarik; salah satu pemasukan
+    utama sebelum masuk tier unik.
   fishIcon: {fileID: 21300000, guid: c1692256aa4d50f48b43e2a9a19a19dd, type: 3}
   rarity: 1
-  basePrice: 100
+  basePrice: 85
   movementSpeed: 150
   catchDifficulty: 1

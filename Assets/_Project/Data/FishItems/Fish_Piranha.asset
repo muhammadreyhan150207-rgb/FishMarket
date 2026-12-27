@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: Fish_Piranha
   m_EditorClassIdentifier: Assembly-CSharp::FishData
   fishName: Ikan Piranha
-  description: Deskripsi ikan...
+  description: Spesies bergigi tajam yang bikin nelayan ekstra hati-hati; harganya
+    naik turun tajam tergantung rumor.
   fishIcon: {fileID: 21300000, guid: f338eac7eb4319448a195e09cb6a71fa, type: 3}
   rarity: 1
-  basePrice: 90
+  basePrice: 95
   movementSpeed: 180
   catchDifficulty: 1

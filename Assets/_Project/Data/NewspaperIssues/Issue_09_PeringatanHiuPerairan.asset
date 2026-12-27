@@ -23,7 +23,7 @@ MonoBehaviour:
   customForecastText: 
   customForecastIcon: {fileID: 0}
   commonPriceMultiplier: 1.05
-  rarePriceMultiplier: 2.4
+  rarePriceMultiplier: 1.5
   specificFishModifiers:
   - fish: {fileID: 11400000, guid: 54b312859b22ef34887bf43ee3b5b036, type: 2}
     priceMultiplier: 1.35

@@ -21,16 +21,19 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private Transform groundCheck;
     [SerializeField] private float groundCheckRadius = 0.15f;
     [SerializeField] private LayerMask groundLayer;
+    [SerializeField] private bool allowFallbackWithoutGroundCheck = true;
 
     [Header("SFX Langkah Kaki")]
     [SerializeField] private bool enableFootstepSFX = true;
     [SerializeField] private float stepInterval = 0.35f;
     [SerializeField] private string woodSurfaceTag = "WoodDock";
+    [SerializeField] private bool forceHomeAudioController = false;
 
     [Header("Flip Sprite")]
     [SerializeField] private Transform visualToFlip;
 
     private Rigidbody2D rb;
+    private Collider2D playerCollider;
     private float moveInputX;
     private bool isGrounded;
     private bool isWoodSurface;
@@ -43,6 +46,7 @@ public class PlayerController : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        playerCollider = GetComponent<Collider2D>();
         rb.constraints = RigidbodyConstraints2D.FreezeRotation;
 
         if (visualToFlip == null)
@@ -148,13 +152,27 @@ public class PlayerController : MonoBehaviour
         isGrounded = false;
         isWoodSurface = false;
 
-        if (groundCheck == null || groundLayer.value == 0) return;
+        Vector2 checkOrigin = groundCheck != null
+            ? (Vector2)groundCheck.position
+            : (playerCollider != null
+                ? new Vector2(playerCollider.bounds.center.x, playerCollider.bounds.min.y - 0.04f)
+                : (Vector2)transform.position);
 
-        Collider2D hit = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
-        if (hit != null)
+        if (groundCheck != null || allowFallbackWithoutGroundCheck)
         {
-            isGrounded = true;
-            isWoodSurface = IsWoodCollider(hit);
+            int mask = groundLayer.value != 0 ? groundLayer.value : Physics2D.AllLayers;
+            Collider2D[] hits = Physics2D.OverlapCircleAll(checkOrigin, groundCheckRadius, mask);
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider2D hit = hits[i];
+                if (hit == null || hit.isTrigger) continue;
+                if (hit == playerCollider || hit.transform.IsChildOf(transform)) continue;
+
+                isGrounded = true;
+                isWoodSurface = IsWoodCollider(hit);
+                break;
+            }
         }
     }
 
@@ -175,7 +193,7 @@ public class PlayerController : MonoBehaviour
             && !isOnBoat
             && isGrounded
             && Mathf.Abs(moveInputX) > 0.01f
-            && Mathf.Abs(rb.linearVelocity.x) > 0.1f;
+            && Mathf.Abs(rb.linearVelocity.x) > 0.05f;
 
         if (!isActivelyWalking)
         {
@@ -212,6 +230,12 @@ public class PlayerController : MonoBehaviour
 
     private void PlayFootstepForCurrentSurface()
     {
+        if (forceHomeAudioController && HomeAudioController.Instance != null)
+        {
+            HomeAudioController.Instance.PlayWalkSfx();
+            return;
+        }
+
         if (FishingAudioManager.Instance != null)
         {
             FishingAudioManager.Instance.PlayFootstepSFX(isWoodSurface);
@@ -223,7 +247,7 @@ public class PlayerController : MonoBehaviour
 
     private void StopFootstep()
     {
-        if (FishingAudioManager.Instance != null)
+        if (!forceHomeAudioController && FishingAudioManager.Instance != null)
         {
             FishingAudioManager.Instance.StopFootstepSFX();
         }

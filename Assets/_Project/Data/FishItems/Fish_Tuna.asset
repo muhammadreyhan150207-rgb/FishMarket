@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: Fish_Tuna
   m_EditorClassIdentifier: Assembly-CSharp::FishData
   fishName: Ikan Tuna
-  description: Deskripsi ikan...
+  description: Predator laut lepas yang selalu dilirik restoran. Paling diuntungkan
+    saat isu ekspor atau pasokan mengetat.
   fishIcon: {fileID: 21300000, guid: 9326e592267a4d64abf4c0956355cb73, type: 3}
   rarity: 1
-  basePrice: 80
+  basePrice: 70
   movementSpeed: 170
   catchDifficulty: 1

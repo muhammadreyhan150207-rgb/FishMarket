@@ -13,6 +13,9 @@ public class SceneChoiceUI : MonoBehaviour
     [SerializeField] private RectTransform buttonContainer;
     [SerializeField] private Button choiceButtonPrefab;
 
+    [Header("Audio Pintu")]
+    [SerializeField] private bool useDoorSfxWhenAvailable = true;
+
     private readonly List<GameObject> spawnedButtons = new List<GameObject>();
     private Canvas parentCanvas;
 
@@ -119,6 +122,12 @@ public class SceneChoiceUI : MonoBehaviour
     private void GoToScene(string sceneName)
     {
         HideChoices();
+
+        if (useDoorSfxWhenAvailable && HomeAudioController.Instance != null)
+        {
+            HomeAudioController.Instance.LoadSceneWithDoorSfx(sceneName);
+            return;
+        }
 
         if (SceneLoader.Instance != null)
         {
