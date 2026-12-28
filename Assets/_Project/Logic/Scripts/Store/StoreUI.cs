@@ -42,6 +42,12 @@ public class StoreUI : MonoBehaviour
     [SerializeField] private GameObject panelRoot;
     [SerializeField] private UIPopupAnimator popupAnimator;
     [SerializeField] private Button closeButton;
+    [SerializeField] private bool bypassPopupAnimatorOnClose = true;
+    [SerializeField] private float reopenBlockDuration = 0.35f;
+
+    [Header("Kontrol Keyboard (E)")]
+    [SerializeField] private bool enableEKeyToggle = true;
+    [SerializeField] private float eToggleCooldown = 0.2f;
 
     [Header("Tab & Judul")]
     [SerializeField] private TMP_Text storeTitleText;
@@ -141,9 +147,13 @@ public class StoreUI : MonoBehaviour
     private Vector2 detailRestOffsetMax;
     private bool hasDetailRestPos;
     private bool isClosingDetail;
+    private float lastToggleTime = -999f;
+    private float blockReopenUntilTime = -999f;
 
-    public bool IsOpen => TargetPanel != null && TargetPanel.activeSelf;
+    public bool IsOpen => TargetPanel != null && TargetPanel.activeInHierarchy && TargetPanel.activeSelf;
     private GameObject TargetPanel => panelRoot != null ? panelRoot : gameObject;
+
+    private bool CanRunCoroutineOnSelf => this != null && isActiveAndEnabled && gameObject.activeInHierarchy;
 
     private void Awake()
     {
@@ -180,6 +190,24 @@ public class StoreUI : MonoBehaviour
         if (TargetPanel != null) TargetPanel.SetActive(false);
     }
 
+    private void Update()
+    {
+        if (!enableEKeyToggle) return;
+        if (!Input.GetKeyDown(KeyCode.E)) return;
+        if (Time.unscaledTime - lastToggleTime < eToggleCooldown) return;
+
+        if (IsOpen)
+        {
+            lastToggleTime = Time.unscaledTime;
+            CloseStore();
+        }
+        else if (TargetPanel != null && !TargetPanel.activeSelf && Time.unscaledTime >= blockReopenUntilTime)
+        {
+            lastToggleTime = Time.unscaledTime;
+            OpenStore(currentMode);
+        }
+    }
+
     private static void BindButton(Button btn, UnityAction action)
     {
         if (btn == null) return;
@@ -191,12 +219,17 @@ public class StoreUI : MonoBehaviour
     {
         SubscribeMarketEvents();
         SubscribeAquariumEvents();
+        EnsureScrollRectReady();
     }
 
     private void OnDisable()
     {
         UnsubscribeMarketEvents();
         UnsubscribeAquariumEvents();
+        detailAnimCoroutine = null;
+        catalogLayoutCoroutine = null;
+        cardGlideCoroutine = null;
+        isClosingDetail = false;
     }
 
     private void OnDestroy()
@@ -250,15 +283,23 @@ public class StoreUI : MonoBehaviour
     public void OpenStore(StoreZoneInteractable.StoreMode mode)
     {
         if (TargetPanel == null) return;
-        currentMode = mode;
-        SubscribeMarketEvents();
-        SubscribeAquariumEvents();
+        if (Time.unscaledTime < blockReopenUntilTime)
+        {
+            Debug.Log($"[StoreUI] OpenStore diblokir (cooldown). Caller: {Environment.StackTrace}");
+            return;
+        }
 
-        ApplyStoreTitleVisual(mode);
+        currentMode = mode;
+        lastToggleTime = Time.unscaledTime;
+        Debug.Log($"[StoreUI] OpenStore({mode}) oleh {gameObject.name}");
 
         TargetPanel.transform.SetAsLastSibling();
-        if (popupAnimator != null) popupAnimator.Open();
-        else TargetPanel.SetActive(true);
+        if (!TargetPanel.activeSelf) TargetPanel.SetActive(true);
+        if (popupAnimator != null && !bypassPopupAnimatorOnClose) popupAnimator.Open();
+
+        SubscribeMarketEvents();
+        SubscribeAquariumEvents();
+        ApplyStoreTitleVisual(mode);
 
         CloseDetailPanel(instant: true);
         ShowTab(isSellTab: mode == StoreZoneInteractable.StoreMode.FishMarket);
@@ -291,10 +332,25 @@ public class StoreUI : MonoBehaviour
 
     public void CloseStore()
     {
+        lastToggleTime = Time.unscaledTime;
+        blockReopenUntilTime = Time.unscaledTime + Mathf.Max(0.35f, reopenBlockDuration);
+        Debug.Log($"[StoreUI] CloseStore() dipanggil. TargetPanel={TargetPanel?.name}");
+
         CloseDetailPanel(instant: true);
+        if (CanRunCoroutineOnSelf)
+            StopAllCoroutines();
+
+        detailAnimCoroutine = null;
+        catalogLayoutCoroutine = null;
+        cardGlideCoroutine = null;
+        isClosingDetail = false;
+
         if (TargetPanel == null) return;
-        if (popupAnimator != null && TargetPanel.activeInHierarchy) popupAnimator.Close();
-        else TargetPanel.SetActive(false);
+
+        if (!bypassPopupAnimatorOnClose && popupAnimator != null && TargetPanel.activeInHierarchy)
+            popupAnimator.Close();
+
+        TargetPanel.SetActive(false);
     }
 
     public void ShowTab(bool isSellTab)
@@ -410,7 +466,7 @@ public class StoreUI : MonoBehaviour
 
     private void RefreshAll(bool preserveScroll)
     {
-        if (this == null || !gameObject.activeInHierarchy) return;
+        if (!CanRunCoroutineOnSelf) return;
         if (goldText != null) goldText.text = $"{playerGold} G";
         if (sellAllFishButton != null) sellAllFishButton.interactable = fishInventoryCache.Count > 0;
 
@@ -444,11 +500,9 @@ public class StoreUI : MonoBehaviour
 
     private void StopCardGlideAndRestoreGrid()
     {
-        if (cardGlideCoroutine != null)
-        {
+        if (cardGlideCoroutine != null && CanRunCoroutineOnSelf)
             StopCoroutine(cardGlideCoroutine);
-            cardGlideCoroutine = null;
-        }
+        cardGlideCoroutine = null;
 
         for (int i = 0; i < spawnedCards.Count; i++)
         {
@@ -469,6 +523,7 @@ public class StoreUI : MonoBehaviour
         catalogScrollRect.enabled = true;
         catalogScrollRect.horizontal = false;
         catalogScrollRect.vertical = true;
+        catalogScrollRect.verticalScrollbar = null;
 
         if (catalogScrollRect.scrollSensitivity < 5f)
             catalogScrollRect.scrollSensitivity = 30f;
@@ -499,7 +554,7 @@ public class StoreUI : MonoBehaviour
 
     private void RebuildScrollLayout()
     {
-        if (this == null || !gameObject.activeInHierarchy) return;
+        if (!CanRunCoroutineOnSelf) return;
         EnsureScrollRectReady();
 
         if (catalogGridLayout != null && !catalogGridLayout.enabled)
@@ -761,13 +816,11 @@ public class StoreUI : MonoBehaviour
         Vector2 targetCell = isDetailOpen ? cellSizeWhenOpen : cellSizeWhenClosed;
         Vector2 targetSpacing = isDetailOpen ? spacingWhenOpen : spacingWhenClosed;
 
-        if (catalogLayoutCoroutine != null)
-        {
+        if (catalogLayoutCoroutine != null && CanRunCoroutineOnSelf)
             StopCoroutine(catalogLayoutCoroutine);
-            catalogLayoutCoroutine = null;
-        }
+        catalogLayoutCoroutine = null;
 
-        if (instant || !gameObject.activeInHierarchy || catalogLayoutAnimDuration <= 0.001f)
+        if (instant || !CanRunCoroutineOnSelf || catalogLayoutAnimDuration <= 0.001f)
         {
             StopCardGlideAndRestoreGrid();
             if (catalogGridLayout != null)
@@ -816,7 +869,7 @@ public class StoreUI : MonoBehaviour
 
     private void StartCardGlide(Dictionary<RectTransform, Vector3> oldPositions)
     {
-        if (oldPositions == null || oldPositions.Count == 0 || cardGlideDuration <= 0.001f || !gameObject.activeInHierarchy)
+        if (oldPositions == null || oldPositions.Count == 0 || cardGlideDuration <= 0.001f || !CanRunCoroutineOnSelf)
             return;
 
         if (cardGlideCoroutine != null)
@@ -859,7 +912,7 @@ public class StoreUI : MonoBehaviour
         float elapsed = 0f;
         float duration = Mathf.Max(0.01f, cardGlideDuration);
 
-        while (elapsed < duration)
+        while (elapsed < duration && CanRunCoroutineOnSelf)
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
@@ -914,7 +967,7 @@ public class StoreUI : MonoBehaviour
         float duration = Mathf.Max(0.01f, catalogLayoutAnimDuration);
         bool switchedCols = false;
 
-        while (elapsed < duration)
+        while (elapsed < duration && CanRunCoroutineOnSelf)
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
@@ -1012,6 +1065,14 @@ public class StoreUI : MonoBehaviour
         if (!detailPanel.activeSelf)
             detailPanel.SetActive(true);
 
+        if (!CanRunCoroutineOnSelf)
+        {
+            ApplyCatalogDetailLayout(isDetailOpen: true, resetScrollToTop: false, instant: true);
+            RestoreDetailRestPosition();
+            SetDetailCanvasState(1f, true);
+            return;
+        }
+
         if (detailAnimCoroutine != null)
             StopCoroutine(detailAnimCoroutine);
 
@@ -1028,13 +1089,11 @@ public class StoreUI : MonoBehaviour
         if (detailPanel == null) return;
         CacheDetailRestPosition();
 
-        if (instant || !detailPanel.activeInHierarchy || detailPanelRect == null)
+        if (instant || !CanRunCoroutineOnSelf || !detailPanel.activeInHierarchy || detailPanelRect == null)
         {
-            if (detailAnimCoroutine != null)
-            {
+            if (detailAnimCoroutine != null && CanRunCoroutineOnSelf)
                 StopCoroutine(detailAnimCoroutine);
-                detailAnimCoroutine = null;
-            }
+            detailAnimCoroutine = null;
             isClosingDetail = false;
             RestoreDetailRestPosition();
             SetDetailCanvasState(0f, false);
@@ -1109,7 +1168,7 @@ public class StoreUI : MonoBehaviour
         if (!opening && !expandCatalogAfterCloseAnim)
             ApplyCatalogDetailLayout(isDetailOpen: false, resetScrollToTop: false, instant: false);
 
-        while (elapsed < duration)
+        while (elapsed < duration && CanRunCoroutineOnSelf)
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);

@@ -17,6 +17,8 @@ public class StoreZoneInteractable : MonoBehaviour
     [SerializeField] private StoreUI storeUI;
 
     private bool playerInRange;
+    private float lastClosedTime = -999f;
+    private bool wasStoreOpen;
 
     private void Awake()
     {
@@ -29,12 +31,20 @@ public class StoreZoneInteractable : MonoBehaviour
 
     private void Update()
     {
+        if (storeUI == null)
+            storeUI = FindFirstObjectByType<StoreUI>(FindObjectsInactive.Include);
+
+        bool isOpenNow = storeUI != null && storeUI.IsOpen;
+        if (wasStoreOpen && !isOpenNow)
+            lastClosedTime = Time.unscaledTime;
+        wasStoreOpen = isOpenNow;
+
         if (!playerInRange) return;
 
         if (Input.GetKeyDown(interactKey))
         {
-            if (storeUI == null)
-                storeUI = FindFirstObjectByType<StoreUI>(FindObjectsInactive.Include);
+            if (isOpenNow) return; // Biarkan StoreUI yang menutup pakai E
+            if (Time.unscaledTime - lastClosedTime < 0.25f) return;
 
             if (storeUI != null)
             {

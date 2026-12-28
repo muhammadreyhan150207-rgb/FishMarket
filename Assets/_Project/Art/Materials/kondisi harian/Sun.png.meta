@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 7a85529e7309f5542b1e3be62eb30fdc
+guid: 1079f759cacdf364daddfd35b8263a10
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 805045223300245841
-    second: bckground_mercusuar_0
+      213: 8740491524576469797
+    second: Sun_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: bckground_mercusuar_0
+      name: Sun_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 1678
-        height: 937
+        width: 48
+        height: 48
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 159afe28d581c2b00800000000000000
-      internalID: 805045223300245841
+      spriteID: 52361b48bb67c4970800000000000000
+      internalID: 8740491524576469797
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      bckground_mercusuar_0: 805045223300245841
+      Sun_0: 8740491524576469797
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
