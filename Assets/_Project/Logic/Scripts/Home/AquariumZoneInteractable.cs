@@ -16,6 +16,9 @@ public class AquariumZoneInteractable : MonoBehaviour
     [SerializeField] private Transform inventoryListContainer;
     [SerializeField] private AquariumDragSlotUI inventorySlotPrefab;
 
+    [Header("Audio Akuarium")]
+    [SerializeField] private bool playOpenAquariumSfxOnOpen = true;
+
     [Header("Area Renang & Ikan UI")]
     [SerializeField] private RectTransform fishSwimArea;
     [SerializeField] private UIAquariumFishMover fishMoverPrefab;
@@ -68,6 +71,8 @@ public class AquariumZoneInteractable : MonoBehaviour
         {
             AquariumStorageManager.Instance.OnAquariumChanged -= RefreshUI;
         }
+
+        HomeAudioController.Instance?.SetAquariumOpen(false, playOpenSfx: false);
     }
 
     private void Update()
@@ -116,12 +121,15 @@ public class AquariumZoneInteractable : MonoBehaviour
             aquariumPanel.SetActive(true);
         }
 
+        HomeAudioController.Instance?.SetAquariumOpen(true, playOpenSfx: playOpenAquariumSfxOnOpen);
         RefreshUI();
     }
 
     public void ClosePanel()
     {
         if (aquariumPanel == null) return;
+
+        HomeAudioController.Instance?.SetAquariumOpen(false, playOpenSfx: false);
 
         interactCooldown = 0.15f;
         ResolvePopupAnimator();

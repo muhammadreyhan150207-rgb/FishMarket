@@ -28,6 +28,8 @@ public class InventoryManager : MonoBehaviour
 
     public void EnsureSlotCount()
     {
+        maxCapacity = Mathf.Max(1, maxCapacity);
+
         while (caughtFishes.Count < maxCapacity)
             caughtFishes.Add(null);
 
@@ -51,7 +53,7 @@ public class InventoryManager : MonoBehaviour
             }
         }
 
-        Debug.LogWarning("[INVENTORY] Tas Penuh (5/5)! Tidak bisa menyimpan ikan lagi.");
+        Debug.LogWarning($"[INVENTORY] Tas Penuh ({maxCapacity}/{maxCapacity})! Tidak bisa menyimpan ikan lagi.");
         return false;
     }
 
@@ -66,6 +68,59 @@ public class InventoryManager : MonoBehaviour
         caughtFishes[index] = null;
         OnInventoryChanged?.Invoke();
         return true;
+    }
+
+    public int GetFishCount(FishData fish)
+    {
+        if (fish == null) return 0;
+        EnsureSlotCount();
+
+        int count = 0;
+        for (int i = 0; i < caughtFishes.Count; i++)
+        {
+            if (caughtFishes[i] == fish)
+                count++;
+        }
+        return count;
+    }
+
+    public int RemoveFishQty(FishData fish, int qty)
+    {
+        if (fish == null || qty <= 0) return 0;
+        EnsureSlotCount();
+
+        int removed = 0;
+        for (int i = caughtFishes.Count - 1; i >= 0 && removed < qty; i--)
+        {
+            if (caughtFishes[i] == fish)
+            {
+                caughtFishes[i] = null;
+                removed++;
+            }
+        }
+
+        if (removed > 0)
+            OnInventoryChanged?.Invoke();
+
+        return removed;
+    }
+
+    public void ClearAllFish()
+    {
+        EnsureSlotCount();
+        bool changed = false;
+
+        for (int i = 0; i < caughtFishes.Count; i++)
+        {
+            if (caughtFishes[i] != null)
+            {
+                caughtFishes[i] = null;
+                changed = true;
+            }
+        }
+
+        if (changed)
+            OnInventoryChanged?.Invoke();
     }
 
     public void NotifyChanged() => OnInventoryChanged?.Invoke();

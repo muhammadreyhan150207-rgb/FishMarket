@@ -41,6 +41,7 @@ public class StoreZoneInteractable : MonoBehaviour
                 if (promptObject != null)
                     promptObject.SetActive(false);
 
+                storeUI.SyncStockFromAquarium(refreshImmediately: false);
                 storeUI.OpenStore(mode);
             }
         }

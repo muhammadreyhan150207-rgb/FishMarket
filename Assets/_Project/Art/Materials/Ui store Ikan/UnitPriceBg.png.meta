@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: fa663454397acef4788d086f12eccf70
+guid: 730b21d9ac9e3df478c1facc3edf28ca
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -6778077631629354063
-    second: StorePanel_Frame_8x_0
+      213: 6214150144717817275
+    second: UnitPriceBg_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: StorePanel_Frame_8x_0
+      name: UnitPriceBg_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 1072
-        height: 856
+        width: 180
+        height: 110
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1bb16ba4e4e6fe1a0800000000000000
-      internalID: -6778077631629354063
+      spriteID: bb509d4f1a81d3650800000000000000
+      internalID: 6214150144717817275
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      StorePanel_Frame_8x_0: -6778077631629354063
+      UnitPriceBg_0: 6214150144717817275
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

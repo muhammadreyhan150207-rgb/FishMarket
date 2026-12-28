@@ -25,7 +25,7 @@ MonoBehaviour:
   commonPriceMultiplier: 0.95
   rarePriceMultiplier: 1.35
   specificFishModifiers:
-  - fish: {fileID: 11400000, guid: 2674a5b9cff186b42b6be54343dc6201, type: 2}
+  - fish: {fileID: 11400000, guid: b248614f23628bd4b940a436932f9476, type: 2}
     priceMultiplier: 1.5
   - fish: {fileID: 11400000, guid: 54b312859b22ef34887bf43ee3b5b036, type: 2}
     priceMultiplier: 1.2
