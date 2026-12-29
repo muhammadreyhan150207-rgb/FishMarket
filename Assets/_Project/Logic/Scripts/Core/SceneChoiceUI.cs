@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -13,11 +14,19 @@ public class SceneChoiceUI : MonoBehaviour
     [SerializeField] private RectTransform buttonContainer;
     [SerializeField] private Button choiceButtonPrefab;
 
-    [Header("Audio Pintu")]
+    [Header("Audio Pintu (Home)")]
     [SerializeField] private bool useDoorSfxWhenAvailable = true;
+
+    [Header("Audio Transisi Mandiri (Non-Home)")]
+    [SerializeField] private AudioSource transitionAudioSource;
+    [SerializeField] private AudioClip transitionSfx;
+    [Range(0f, 1.5f)] [SerializeField] private float transitionVolume = 0.9f;
+    [SerializeField] private float transitionDelay = 0.25f;
 
     private readonly List<GameObject> spawnedButtons = new List<GameObject>();
     private Canvas parentCanvas;
+    private Coroutine transitionCoroutine;
+    private bool isTransitioning;
 
     private void Awake()
     {
@@ -39,12 +48,24 @@ public class SceneChoiceUI : MonoBehaviour
         }
     }
 
+    private void OnDisable()
+    {
+        if (transitionCoroutine != null)
+        {
+            StopCoroutine(transitionCoroutine);
+            transitionCoroutine = null;
+        }
+        isTransitioning = false;
+    }
+
     public void ShowChoices(
         List<SceneDestination> destinations,
         ChoicePositionMode mode = ChoicePositionMode.CanvasAnchoredPosition,
         Vector2 positionOrOffset = default,
         Vector3 triggerWorldPos = default)
     {
+        if (isTransitioning) return;
+
         ClearButtons();
 
         if (panelRoot == null || buttonContainer == null || choiceButtonPrefab == null)
@@ -121,6 +142,9 @@ public class SceneChoiceUI : MonoBehaviour
 
     private void GoToScene(string sceneName)
     {
+        if (isTransitioning || string.IsNullOrWhiteSpace(sceneName)) return;
+        isTransitioning = true;
+
         HideChoices();
 
         if (useDoorSfxWhenAvailable && HomeAudioController.Instance != null)
@@ -129,6 +153,29 @@ public class SceneChoiceUI : MonoBehaviour
             return;
         }
 
+        if (transitionAudioSource != null && transitionSfx != null)
+        {
+            transitionAudioSource.PlayOneShot(transitionSfx, transitionVolume);
+            float delay = Mathf.Clamp(transitionDelay, 0f, transitionSfx.length);
+            if (delay > 0f)
+            {
+                transitionCoroutine = StartCoroutine(LoadSceneAfterDelay(sceneName, delay));
+                return;
+            }
+        }
+
+        LoadSceneDirect(sceneName);
+    }
+
+    private IEnumerator LoadSceneAfterDelay(string sceneName, float delay)
+    {
+        yield return new WaitForSecondsRealtime(delay);
+        transitionCoroutine = null;
+        LoadSceneDirect(sceneName);
+    }
+
+    private void LoadSceneDirect(string sceneName)
+    {
         if (SceneLoader.Instance != null)
         {
             SceneLoader.Instance.LoadScene(sceneName);

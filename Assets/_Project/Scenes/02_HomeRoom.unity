@@ -794,18 +794,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HomeAudioController
   bgmSource: {fileID: 1680587998}
   sfxSource: {fileID: 1938066500}
+  footstepSource: {fileID: 650271374}
   aquariumLoopSource: {fileID: 1000294464}
   homeBgm: {fileID: 8300000, guid: 2fe119e587a96074a88affe9c0bee71b, type: 3}
-  bgmVolume: 0.5
+  bgmVolume: 0.35
   bgmDuckedVolume: 0.2
   aquariumAmbientLoop: {fileID: 8300000, guid: 00d2d0dfede78f5409851fe0ea3e4f5b, type: 3}
   aquariumLoopVolume: 0.65
+  homeFootstepClips: []
   walkSfx: {fileID: 8300000, guid: c765fdec598bab445a34d7ba8acfc04f, type: 3}
   openAquariumSfx: {fileID: 0}
   openNewspaperSfx: {fileID: 8300000, guid: 0d38007f30ebfcb43aa668b933641184, type: 3}
   sleepTransitionExtraSfx: {fileID: 8300000, guid: 00a78dd8ce3cf874d9483e7be19c01f5, type: 3}
   doorTransitionSfx: {fileID: 8300000, guid: 3d0a4f195d6046849b48ab767eeec286, type: 3}
-  walkCooldown: 1
+  aquariumDropSuccessSfx: {fileID: 8300000, guid: 3f51c9efeba0b5a4c8f6e5b291e4ec41, type: 3}
+  aquariumDropVolume: 1
+  walkCooldown: 0.1
+  walkVolume: 0.85
   sfxVolume: 0.9
   doorDelayBeforeLoad: 0.45
 --- !u!4 &351243566
@@ -824,6 +829,7 @@ Transform:
   - {fileID: 1680587999}
   - {fileID: 1938066499}
   - {fileID: 1000294465}
+  - {fileID: 650271375}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &418318346
@@ -944,10 +950,14 @@ PrefabInstance:
     - target: {fileID: 3810094520706741693, guid: dc75774d6bfb20743b188af23d2647c9, type: 3}
       propertyPath: groundCheck
       value: 
-      objectReference: {fileID: 865415536}
+      objectReference: {fileID: 0}
     - target: {fileID: 3810094520706741693, guid: dc75774d6bfb20743b188af23d2647c9, type: 3}
       propertyPath: groundLayer.m_Bits
       value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 3810094520706741693, guid: dc75774d6bfb20743b188af23d2647c9, type: 3}
+      propertyPath: forceHomeAudioController
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5009709647717426157, guid: dc75774d6bfb20743b188af23d2647c9, type: 3}
       propertyPath: m_GravityScale
@@ -1758,6 +1768,135 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
+--- !u!1 &650271373
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 650271375}
+  - component: {fileID: 650271374}
+  m_Layer: 0
+  m_Name: FootStep
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!82 &650271374
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 650271373}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!4 &650271375
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 650271373}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 351243566}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &653283684
 GameObject:
   m_ObjectHideFlags: 0
@@ -2181,7 +2320,7 @@ GameObject:
   - component: {fileID: 865415536}
   - component: {fileID: 865415535}
   - component: {fileID: 865415534}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Floor_Platform
   m_TagString: Untagged
   m_Icon: {fileID: 0}

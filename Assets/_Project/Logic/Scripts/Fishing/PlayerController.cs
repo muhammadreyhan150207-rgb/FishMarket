@@ -3,6 +3,13 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerController : MonoBehaviour
 {
+    public enum SurfaceKind
+    {
+        None,
+        Grass,
+        Wood
+    }
+
     [Header("Movement Settings")]
     [SerializeField] private float moveSpeed = 2f;
     [SerializeField] private float acceleration = 45f;
@@ -25,7 +32,8 @@ public class PlayerController : MonoBehaviour
 
     [Header("SFX Langkah Kaki")]
     [SerializeField] private bool enableFootstepSFX = true;
-    [SerializeField] private float stepInterval = 0.35f;
+    [SerializeField] private float stepInterval = 0.32f;
+    [SerializeField] private string grassSurfaceTag = "Grass";
     [SerializeField] private string woodSurfaceTag = "WoodDock";
     [SerializeField] private bool forceHomeAudioController = false;
 
@@ -36,9 +44,9 @@ public class PlayerController : MonoBehaviour
     private Collider2D playerCollider;
     private float moveInputX;
     private bool isGrounded;
-    private bool isWoodSurface;
-    private bool wasWoodSurface;
-    private bool hasSurfaceState;
+    private SurfaceKind currentSurface = SurfaceKind.None;
+    private SurfaceKind lastPlayedSurface = SurfaceKind.None;
+    private bool wasWalking;
     private bool isOnBoat;
     private float stepTimer;
     private int facingDirection = 1;
@@ -61,6 +69,8 @@ public class PlayerController : MonoBehaviour
         {
             moveInputX = 0f;
             stepTimer = 0f;
+            wasWalking = false;
+            lastPlayedSurface = SurfaceKind.None;
             StopFootstep();
             return;
         }
@@ -88,6 +98,8 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
             isGrounded = false;
             stepTimer = 0f;
+            wasWalking = false;
+            lastPlayedSurface = SurfaceKind.None;
             StopFootstep();
         }
 
@@ -150,7 +162,7 @@ public class PlayerController : MonoBehaviour
     private void CheckGroundAndSurface()
     {
         isGrounded = false;
-        isWoodSurface = false;
+        currentSurface = SurfaceKind.None;
 
         Vector2 checkOrigin = groundCheck != null
             ? (Vector2)groundCheck.position
@@ -163,6 +175,9 @@ public class PlayerController : MonoBehaviour
             int mask = groundLayer.value != 0 ? groundLayer.value : Physics2D.AllLayers;
             Collider2D[] hits = Physics2D.OverlapCircleAll(checkOrigin, groundCheckRadius, mask);
 
+            bool foundWood = false;
+            bool foundGrass = false;
+
             for (int i = 0; i < hits.Length; i++)
             {
                 Collider2D hit = hits[i];
@@ -170,48 +185,69 @@ public class PlayerController : MonoBehaviour
                 if (hit == playerCollider || hit.transform.IsChildOf(transform)) continue;
 
                 isGrounded = true;
-                isWoodSurface = IsWoodCollider(hit);
-                break;
+                SurfaceKind kind = ResolveSurfaceKind(hit);
+                if (kind == SurfaceKind.Wood)
+                {
+                    foundWood = true;
+                }
+                else if (kind == SurfaceKind.Grass)
+                {
+                    foundGrass = true;
+                }
             }
+
+            if (foundWood)
+                currentSurface = SurfaceKind.Wood;
+            else if (foundGrass)
+                currentSurface = SurfaceKind.Grass;
+            else if (isGrounded)
+                currentSurface = SurfaceKind.Grass;
         }
     }
 
-    private bool IsWoodCollider(Collider2D col)
+    private SurfaceKind ResolveSurfaceKind(Collider2D col)
     {
-        if (string.IsNullOrEmpty(woodSurfaceTag)) return false;
+        if (HasTagInHierarchy(col.transform, woodSurfaceTag))
+            return SurfaceKind.Wood;
 
-        if (col.CompareTag(woodSurfaceTag)) return true;
-        if (col.transform.parent != null && col.transform.parent.CompareTag(woodSurfaceTag)) return true;
-        if (col.transform.root != null && col.transform.root.CompareTag(woodSurfaceTag)) return true;
+        if (HasTagInHierarchy(col.transform, grassSurfaceTag))
+            return SurfaceKind.Grass;
 
+        return SurfaceKind.None;
+    }
+
+    private bool HasTagInHierarchy(Transform target, string tagToCheck)
+    {
+        if (target == null || string.IsNullOrEmpty(tagToCheck)) return false;
+        if (target.CompareTag(tagToCheck)) return true;
+        if (target.parent != null && target.parent.CompareTag(tagToCheck)) return true;
+        if (target.root != null && target.root.CompareTag(tagToCheck)) return true;
         return false;
     }
 
     private void HandleFootstepSFX()
     {
+        bool hasMoveInput = Mathf.Abs(moveInputX) > 0.01f;
         bool isActivelyWalking = enableFootstepSFX
             && !isOnBoat
             && isGrounded
-            && Mathf.Abs(moveInputX) > 0.01f
-            && Mathf.Abs(rb.linearVelocity.x) > 0.05f;
+            && hasMoveInput;
 
         if (!isActivelyWalking)
         {
             stepTimer = 0f;
-            hasSurfaceState = false;
+            wasWalking = false;
+            lastPlayedSurface = SurfaceKind.None;
             StopFootstep();
             return;
         }
 
-        if (hasSurfaceState && isWoodSurface != wasWoodSurface)
+        bool justStartedWalking = !wasWalking;
+        bool surfaceChanged = currentSurface != lastPlayedSurface;
+
+        if (justStartedWalking || surfaceChanged)
         {
-            StopFootstep();
-            PlayFootstepForCurrentSurface();
-            stepTimer = stepInterval;
-        }
-        else if (!hasSurfaceState)
-        {
-            PlayFootstepForCurrentSurface();
+            PlayFootstepForCurrentSurface(forceImmediate: true);
             stepTimer = stepInterval;
         }
         else
@@ -219,17 +255,19 @@ public class PlayerController : MonoBehaviour
             stepTimer -= Time.deltaTime;
             if (stepTimer <= 0f)
             {
-                PlayFootstepForCurrentSurface();
+                PlayFootstepForCurrentSurface(forceImmediate: false);
                 stepTimer = stepInterval;
             }
         }
 
-        wasWoodSurface = isWoodSurface;
-        hasSurfaceState = true;
+        wasWalking = true;
+        lastPlayedSurface = currentSurface;
     }
 
-    private void PlayFootstepForCurrentSurface()
+    private void PlayFootstepForCurrentSurface(bool forceImmediate)
     {
+        bool isWood = currentSurface == SurfaceKind.Wood;
+
         if (forceHomeAudioController && HomeAudioController.Instance != null)
         {
             HomeAudioController.Instance.PlayWalkSfx();
@@ -238,7 +276,7 @@ public class PlayerController : MonoBehaviour
 
         if (FishingAudioManager.Instance != null)
         {
-            FishingAudioManager.Instance.PlayFootstepSFX(isWoodSurface);
+            FishingAudioManager.Instance.PlayFootstepSFX(isWood, forceImmediate);
             return;
         }
 
@@ -277,7 +315,8 @@ public class PlayerController : MonoBehaviour
         {
             moveInputX = 0f;
             stepTimer = 0f;
-            hasSurfaceState = false;
+            wasWalking = false;
+            lastPlayedSurface = SurfaceKind.None;
             StopFootstep();
             if (rb != null)
             {
@@ -288,7 +327,8 @@ public class PlayerController : MonoBehaviour
 
     private void OnDisable()
     {
-        hasSurfaceState = false;
+        wasWalking = false;
+        lastPlayedSurface = SurfaceKind.None;
         StopFootstep();
     }
 

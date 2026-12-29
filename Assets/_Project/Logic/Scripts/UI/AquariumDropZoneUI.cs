@@ -11,10 +11,13 @@ public class AquariumDropZoneUI : MonoBehaviour, IDropHandler
         InventorySlotUI invSlot = eventData.pointerDrag.GetComponent<InventorySlotUI>();
         if (invSlot != null && invSlot.BoundFish != null)
         {
-            invSlot.ClearDragGhost(); // Langsung hapus ghost icon agar tidak ngecap di layar
-
             bool moved = AquariumStorageManager.Instance.TryMoveFromPlayerInventory(invSlot.BoundFish);
-            if (!moved)
+            if (moved)
+            {
+                invSlot.ClearDragGhost();
+                HomeAudioController.Instance?.PlayAquariumDropSuccessSfx();
+            }
+            else
             {
                 Debug.Log("[Aquarium] Akuarium sudah penuh atau gagal memindahkan ikan!");
             }
@@ -25,7 +28,11 @@ public class AquariumDropZoneUI : MonoBehaviour, IDropHandler
         if (draggedSlot != null && draggedSlot.BoundFish != null)
         {
             bool movedSample = AquariumStorageManager.Instance.TryMoveFromSampleInventory(draggedSlot.BoundFish);
-            if (!movedSample)
+            if (movedSample)
+            {
+                HomeAudioController.Instance?.PlayAquariumDropSuccessSfx();
+            }
+            else
             {
                 Debug.Log("[Aquarium] Akuarium sudah penuh atau ikan tidak bisa dipindahkan!");
             }

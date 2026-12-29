@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 855319d771b07444ebc8d2774d1cbfab
+guid: b0a70efd31b05e949bc4972e2d366ca4
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1791226432951558193
-    second: Land_Platform_v2_0
+      213: -8488012434561888800
+    second: 02_kelapa_sedang_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -52,7 +52,7 @@ TextureImporter:
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
-  spriteBorder: {x: 0, y: 0, z: 0, w: 482}
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
@@ -100,23 +100,23 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Land_Platform_v2_0
+      name: 02_kelapa_sedang_0
       rect:
         serializedVersion: 2
-        x: 0
-        y: 10
-        width: 2072
-        height: 414
+        x: 11
+        y: 0
+        width: 226
+        height: 333
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: fcfd1afac094427e0800000000000000
-      internalID: -1791226432951558193
+      spriteID: 0ed07d489a5843a80800000000000000
+      internalID: -8488012434561888800
       vertices: []
       indices: 
       edges: []
@@ -126,7 +126,7 @@ TextureImporter:
     physicsShape: []
     bones: []
     spriteID: 5e97eb03825dee720800000000000000
-    internalID: 1537655665
+    internalID: 0
     vertices: []
     indices: 
     edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Land_Platform_v2_0: -1791226432951558193
+      02_kelapa_sedang_0: -8488012434561888800
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

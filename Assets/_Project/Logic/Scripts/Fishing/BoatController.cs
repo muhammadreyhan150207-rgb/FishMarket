@@ -220,6 +220,9 @@ public class BoatController : MonoBehaviour
         currentBoatSpeedX = 0f;
         StopBoatSoundImmediate();
 
+        if (FishingAudioManager.Instance != null)
+            FishingAudioManager.Instance.PlayBoatTransitionSFX(true);
+
         if (playerController != null)
             playerController.SetOnBoat(true);
 
@@ -247,6 +250,9 @@ public class BoatController : MonoBehaviour
         boatInputX = 0f;
         currentBoatSpeedX = 0f;
         StopBoatSoundImmediate();
+
+        if (FishingAudioManager.Instance != null)
+            FishingAudioManager.Instance.PlayBoatTransitionSFX(false);
 
         if (playerCollider != null && boatCollider != null)
             Physics2D.IgnoreCollision(playerCollider, boatCollider, false);

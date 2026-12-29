@@ -180,13 +180,13 @@ public class StoreUI : MonoBehaviour
         BindButton(buyTabButton, () => ShowTab(isSellTab: false));
         BindButton(sellAllFishButton, SellAllFish);
 
-        BindButton(minusButton, () => ChangeQty(-1));
-        BindButton(plusButton, () => ChangeQty(1));
-        BindButton(maxButton, SetMaxQty);
+        BindButton(minusButton, OnMinusClicked);
+        BindButton(plusButton, OnPlusClicked);
+        BindButton(maxButton, OnMaxClicked);
         BindButton(confirmButton, ConfirmDetailAction);
-        BindButton(closeDetailButton, () => CloseDetailPanel(instant: false));
+        BindButton(closeDetailButton, OnCloseDetailButtonClicked);
 
-        CloseDetailPanel(instant: true);
+        CloseDetailPanel(instant: true, playSfx: false);
         if (TargetPanel != null) TargetPanel.SetActive(false);
     }
 
@@ -230,6 +230,7 @@ public class StoreUI : MonoBehaviour
         catalogLayoutCoroutine = null;
         cardGlideCoroutine = null;
         isClosingDetail = false;
+        StoreAudioController.Instance?.SetDetailPanelDucked(false);
     }
 
     private void OnDestroy()
@@ -289,6 +290,8 @@ public class StoreUI : MonoBehaviour
             return;
         }
 
+        bool wasAlreadyOpen = IsOpen;
+
         currentMode = mode;
         lastToggleTime = Time.unscaledTime;
         Debug.Log($"[StoreUI] OpenStore({mode}) oleh {gameObject.name}");
@@ -297,11 +300,14 @@ public class StoreUI : MonoBehaviour
         if (!TargetPanel.activeSelf) TargetPanel.SetActive(true);
         if (popupAnimator != null && !bypassPopupAnimatorOnClose) popupAnimator.Open();
 
+        if (!wasAlreadyOpen)
+            StoreAudioController.Instance?.PlayOpenStoreSfx();
+
         SubscribeMarketEvents();
         SubscribeAquariumEvents();
         ApplyStoreTitleVisual(mode);
 
-        CloseDetailPanel(instant: true);
+        CloseDetailPanel(instant: true, playSfx: false);
         ShowTab(isSellTab: mode == StoreZoneInteractable.StoreMode.FishMarket);
         SyncStockFromAquarium(refreshImmediately: false);
         RefreshAll(preserveScroll: false);
@@ -332,11 +338,13 @@ public class StoreUI : MonoBehaviour
 
     public void CloseStore()
     {
+        bool wasOpen = IsOpen;
+
         lastToggleTime = Time.unscaledTime;
         blockReopenUntilTime = Time.unscaledTime + Mathf.Max(0.35f, reopenBlockDuration);
         Debug.Log($"[StoreUI] CloseStore() dipanggil. TargetPanel={TargetPanel?.name}");
 
-        CloseDetailPanel(instant: true);
+        CloseDetailPanel(instant: true, playSfx: false);
         if (CanRunCoroutineOnSelf)
             StopAllCoroutines();
 
@@ -347,6 +355,9 @@ public class StoreUI : MonoBehaviour
 
         if (TargetPanel == null) return;
 
+        if (wasOpen)
+            StoreAudioController.Instance?.PlayCloseStoreSfx();
+
         if (!bypassPopupAnimatorOnClose && popupAnimator != null && TargetPanel.activeInHierarchy)
             popupAnimator.Close();
 
@@ -356,7 +367,7 @@ public class StoreUI : MonoBehaviour
     public void ShowTab(bool isSellTab)
     {
         isSellTabActive = isSellTab;
-        CloseDetailPanel(instant: true);
+        CloseDetailPanel(instant: true, playSfx: false);
         RebuildCurrentTabCards();
         ResetScrollToTop();
     }
@@ -784,8 +795,10 @@ public class StoreUI : MonoBehaviour
         selectedTackleItem = null;
         currentQty = entry.count > 0 ? 1 : 0;
 
+        StoreAudioController.Instance?.PlaySelectFishSfx();
+
         if (!alreadyOpen)
-            OpenDetailPanel();
+            OpenDetailPanel(playSfx: true);
 
         PopulateFishDetailContent(entry);
     }
@@ -803,8 +816,10 @@ public class StoreUI : MonoBehaviour
         int maxAffordable = item.price > 0 ? playerGold / item.price : 1;
         currentQty = maxAffordable > 0 ? 1 : 0;
 
+        StoreAudioController.Instance?.PlaySelectFishSfx();
+
         if (!alreadyOpen)
-            OpenDetailPanel();
+            OpenDetailPanel(playSfx: true);
 
         PopulateTackleDetailContent(item);
     }
@@ -1055,12 +1070,17 @@ public class StoreUI : MonoBehaviour
         detailCanvasGroup.blocksRaycasts = interactable;
     }
 
-    private void OpenDetailPanel()
+    private void OpenDetailPanel(bool playSfx = true)
     {
         if (detailPanel == null) return;
 
         CacheDetailRestPosition();
         isClosingDetail = false;
+
+        if (playSfx)
+            StoreAudioController.Instance?.PlayOpenDetailPanelSfx();
+        else
+            StoreAudioController.Instance?.SetDetailPanelDucked(true);
 
         if (!detailPanel.activeSelf)
             detailPanel.SetActive(true);
@@ -1079,12 +1099,24 @@ public class StoreUI : MonoBehaviour
         detailAnimCoroutine = StartCoroutine(AnimateDetailPanel(opening: true));
     }
 
-    public void CloseDetailPanel(bool instant = false)
+    private void OnCloseDetailButtonClicked()
     {
+        CloseDetailPanel(instant: false, playSfx: true);
+    }
+
+    public void CloseDetailPanel(bool instant = false, bool playSfx = false)
+    {
+        bool wasVisible = detailPanel != null && detailPanel.activeInHierarchy && !isClosingDetail;
+
         selectedKind = SelectedKind.None;
         selectedFishEntry = null;
         selectedTackleItem = null;
         currentQty = 0;
+
+        if (playSfx && wasVisible)
+            StoreAudioController.Instance?.PlayCloseDetailPanelSfx();
+        else
+            StoreAudioController.Instance?.SetDetailPanelDucked(false);
 
         if (detailPanel == null) return;
         CacheDetailRestPosition();
@@ -1216,6 +1248,30 @@ public class StoreUI : MonoBehaviour
         detailAnimCoroutine = null;
     }
 
+    private void OnMinusClicked()
+    {
+        int prevQty = currentQty;
+        ChangeQty(-1);
+        if (currentQty != prevQty)
+            StoreAudioController.Instance?.PlayQuantityMinusSfx();
+    }
+
+    private void OnPlusClicked()
+    {
+        int prevQty = currentQty;
+        ChangeQty(1);
+        if (currentQty != prevQty)
+            StoreAudioController.Instance?.PlayQuantityPlusSfx();
+    }
+
+    private void OnMaxClicked()
+    {
+        int prevQty = currentQty;
+        SetMaxQty();
+        if (currentQty != prevQty && currentQty > 0)
+            StoreAudioController.Instance?.PlayQuantityMaxSfx();
+    }
+
     private void ChangeQty(int delta)
     {
         int maxQty = GetMaxSelectableQty();
@@ -1278,7 +1334,7 @@ public class StoreUI : MonoBehaviour
                 : null;
             if (latest == null || latest.count <= 0)
             {
-                CloseDetailPanel(instant: true);
+                CloseDetailPanel(instant: true, playSfx: false);
                 return;
             }
             selectedFishEntry = latest;
@@ -1323,6 +1379,7 @@ public class StoreUI : MonoBehaviour
         playerGold += totalEarned;
         if (entry.count <= 0) fishInventoryCache.Remove(entry);
 
+        StoreAudioController.Instance?.PlaySellFishSfx();
         onFishSold?.Invoke(fish, qty, totalEarned);
         RefreshAll(preserveScroll: true);
     }
@@ -1346,7 +1403,8 @@ public class StoreUI : MonoBehaviour
 
         fishInventoryCache.Clear();
         playerGold += totalEarned;
-        CloseDetailPanel(instant: true);
+        StoreAudioController.Instance?.PlaySellFishSfx();
+        CloseDetailPanel(instant: true, playSfx: false);
         RefreshAll(preserveScroll: true);
     }
 
@@ -1382,6 +1440,7 @@ public class StoreUI : MonoBehaviour
         for (int i = 0; i < qty; i++)
             item.onPurchased?.Invoke();
 
+        StoreAudioController.Instance?.PlaySellFishSfx();
         onTackleBought?.Invoke(item);
         RefreshAll(preserveScroll: true);
     }

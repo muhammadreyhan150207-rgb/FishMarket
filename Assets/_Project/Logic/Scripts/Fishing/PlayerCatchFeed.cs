@@ -19,6 +19,9 @@ public class PlayerCatchFeed : MonoBehaviour
     public float durasiTahan = 1f;
     public float durasiTurun = 0.35f;
 
+    [Header("Audio")]
+    public bool playCatchSfx = true;
+
     private Coroutine animRoutine;
     private Vector3 initialScale = Vector3.one;
 
@@ -41,7 +44,6 @@ public class PlayerCatchFeed : MonoBehaviour
 
     private void LateUpdate()
     {
-        // Pastikan anchor selalu di X = 0 dan tidak ter-flip oleh parent (Boat/Player)
         Vector3 anchorPos = transform.localPosition;
         if (!Mathf.Approximately(anchorPos.x, 0f))
         {
@@ -87,8 +89,14 @@ public class PlayerCatchFeed : MonoBehaviour
         }
     }
 
-    // Panggil fungsi ini tepat setelah ikan masuk ke inventory/penyimpanan
+    // Overload kompatibel dengan pemanggilan lama
     public void MainkanEfekTangkapan(string namaIkan, Sprite spriteIkan)
+    {
+        MainkanEfekTangkapan(namaIkan, spriteIkan, FishRarity.Common);
+    }
+
+    // Panggil fungsi ini tepat setelah ikan masuk ke inventory/penyimpanan
+    public void MainkanEfekTangkapan(string namaIkan, Sprite spriteIkan, FishRarity rarity)
     {
         if (!gameObject.activeInHierarchy)
         {
@@ -102,6 +110,11 @@ public class PlayerCatchFeed : MonoBehaviour
         {
             imgFishIcon.sprite = spriteIkan;
             imgFishIcon.gameObject.SetActive(spriteIkan != null);
+        }
+
+        if (playCatchSfx && FishingAudioManager.Instance != null)
+        {
+            FishingAudioManager.Instance.PlayCatchFishSFX(rarity);
         }
 
         if (animRoutine != null)
@@ -124,7 +137,6 @@ public class PlayerCatchFeed : MonoBehaviour
         popupGroup.anchoredPosition = new Vector2(0f, posisiMuncul.y);
         popupGroup.localScale = Vector3.zero;
 
-        // 1. Muncul cepat di atas kepala
         float t = 0f;
         while (t < durasiMuncul)
         {
@@ -136,10 +148,8 @@ public class PlayerCatchFeed : MonoBehaviour
         }
         popupGroup.localScale = initialScale;
 
-        // 2. Tahan sebentar biar nama & bentuk ikannya terbaca
         yield return new WaitForSeconds(durasiTahan);
 
-        // 3. Turun ke arah badan karakter (dari posisiMuncul -> posisiMasuk) sambil mengecil
         t = 0f;
         while (t < durasiTurun)
         {

@@ -6,9 +6,10 @@ public class HomeAudioController : MonoBehaviour
 {
     public static HomeAudioController Instance { get; private set; }
 
-    [Header("Audio Sources (Pastikan 3 komponen berbeda!)")]
+    [Header("Audio Sources (Pisahkan BGM, SFX, Footstep & Loop)")]
     [SerializeField] private AudioSource bgmSource;
     [SerializeField] private AudioSource sfxSource;
+    [SerializeField] private AudioSource footstepSource;
     [SerializeField] private AudioSource aquariumLoopSource;
 
     [Header("Background Music")]
@@ -22,7 +23,9 @@ public class HomeAudioController : MonoBehaviour
     [Range(0f, 1f)] [SerializeField] private float aquariumLoopVolume = 0.65f;
 
     [Header("SFX Clips")]
-    [Tooltip("Durasi sekitar 1 detik")]
+    [Tooltip("Array footstep Home (jika kosong, otomatis pakai Walk Sfx tunggal)")]
+    [SerializeField] private AudioClip[] homeFootstepClips;
+    [Tooltip("Fallback tunggal jika Home Footstep Clips kosong")]
     [SerializeField] private AudioClip walkSfx;
     [SerializeField] private AudioClip openAquariumSfx;
     [SerializeField] private AudioClip openNewspaperSfx;
@@ -30,14 +33,21 @@ public class HomeAudioController : MonoBehaviour
     [SerializeField] private AudioClip sleepTransitionExtraSfx;
     [SerializeField] private AudioClip doorTransitionSfx;
 
+    [Header("Aquarium Drop SFX")]
+    [Tooltip("SFX saat ikan berhasil ditaruh ke akuarium")]
+    [SerializeField] private AudioClip aquariumDropSuccessSfx;
+    [Range(0f, 1.5f)] [SerializeField] private float aquariumDropVolume = 1f;
+
     [Header("Walk Settings")]
-    [SerializeField] private float walkCooldown = 1.0f;
+    [SerializeField] private float walkCooldown = 0.35f;
+    [Range(0f, 1f)] [SerializeField] private float walkVolume = 0.85f;
     [Range(0f, 1f)] [SerializeField] private float sfxVolume = 0.9f;
 
     [Header("Door Transition Settings")]
     [SerializeField] private float doorDelayBeforeLoad = 0.45f;
 
     private float _lastWalkTime = -999f;
+    private int _lastWalkIndex = -1;
     private bool _isTransitioningScene;
     private bool _isAquariumOpen;
 
@@ -54,6 +64,7 @@ public class HomeAudioController : MonoBehaviour
 
         ConfigureSource(bgmSource, loop: true, volume: _isAquariumOpen ? bgmDuckedVolume : bgmVolume);
         ConfigureSource(sfxSource, loop: false, volume: sfxVolume);
+        ConfigureSource(footstepSource, loop: false, volume: walkVolume);
         ConfigureSource(aquariumLoopSource, loop: true, volume: aquariumLoopVolume);
     }
 
@@ -65,6 +76,7 @@ public class HomeAudioController : MonoBehaviour
     private void OnDisable()
     {
         SetAquariumOpen(false, playOpenSfx: false);
+        StopWalkSfx();
     }
 
     private void EnsureDistinctAudioSources()
@@ -78,14 +90,16 @@ public class HomeAudioController : MonoBehaviour
 
         if (hasDuplicate && sources.Length >= 3)
         {
-            Debug.LogWarning("[HomeAudioController] Slot AudioSource sebelumnya kembar. Otomatis dipisah ke 3 AudioSource berbeda.", this);
+            Debug.LogWarning("[HomeAudioController] Slot AudioSource sebelumnya kembar. Otomatis dipisah ke AudioSource berbeda.", this);
             bgmSource = sources[0];
             sfxSource = sources[1];
             aquariumLoopSource = sources[2];
+            if (footstepSource == null && sources.Length >= 4)
+                footstepSource = sources[3];
         }
         else if (hasDuplicate)
         {
-            Debug.LogWarning("[HomeAudioController] Slot AudioSource kembar! Tambahkan 3 komponen AudioSource terpisah di AudioManager.", this);
+            Debug.LogWarning("[HomeAudioController] Slot AudioSource kembar! Tambahkan komponen AudioSource terpisah di AudioManager.", this);
         }
     }
 
@@ -93,7 +107,7 @@ public class HomeAudioController : MonoBehaviour
     {
         if (source == null) return;
         source.playOnAwake = false;
-        source.spatialBlend = 0f; // 2D UI/Home audio
+        source.spatialBlend = 0f;
         source.mute = false;
         source.loop = loop;
         source.volume = volume;
@@ -115,7 +129,6 @@ public class HomeAudioController : MonoBehaviour
         if (bgmSource != null) bgmSource.Stop();
     }
 
-    // Panggil saat panel/pop-up aquarium dibuka (true) atau ditutup (false)
     public void SetAquariumOpen(bool isOpen, bool playOpenSfx = true)
     {
         if (isOpen && !_isAquariumOpen && playOpenSfx)
@@ -152,14 +165,48 @@ public class HomeAudioController : MonoBehaviour
         }
     }
 
-    // Panggil saat Reno bergerak (side-scrolling)
-    public void PlayWalkSfx()
+    public void PlayWalkSfx(bool forceImmediate = false)
     {
-        if (_isTransitioningScene || sfxSource == null || walkSfx == null) return;
-        if (Time.unscaledTime - _lastWalkTime < walkCooldown) return;
+        if (_isTransitioningScene) return;
+
+        AudioSource targetSource = footstepSource != null ? footstepSource : sfxSource;
+        if (targetSource == null) return;
+
+        if (!forceImmediate && Time.unscaledTime - _lastWalkTime < walkCooldown)
+            return;
+
+        AudioClip chosen = PickWalkClip();
+        if (chosen == null) return;
 
         _lastWalkTime = Time.unscaledTime;
-        sfxSource.PlayOneShot(walkSfx, sfxVolume);
+
+        targetSource.loop = false;
+        targetSource.volume = walkVolume;
+        targetSource.PlayOneShot(chosen, walkVolume);
+    }
+
+    public void StopWalkSfx()
+    {
+        _lastWalkTime = -999f;
+
+        if (footstepSource != null && footstepSource.isPlaying)
+            footstepSource.Stop();
+    }
+
+    private AudioClip PickWalkClip()
+    {
+        if (homeFootstepClips != null && homeFootstepClips.Length > 0)
+        {
+            int index = Random.Range(0, homeFootstepClips.Length);
+            if (homeFootstepClips.Length > 1 && index == _lastWalkIndex)
+                index = (index + 1) % homeFootstepClips.Length;
+
+            _lastWalkIndex = index;
+            if (homeFootstepClips[index] != null)
+                return homeFootstepClips[index];
+        }
+
+        return walkSfx;
     }
 
     public void PlayOpenAquariumSfx()
@@ -172,20 +219,23 @@ public class HomeAudioController : MonoBehaviour
         PlayOneShotSafe(openNewspaperSfx);
     }
 
-    // Panggil di sela transisi blank screen "Day ke-X"
+    public void PlayAquariumDropSuccessSfx()
+    {
+        if (sfxSource == null || aquariumDropSuccessSfx == null) return;
+        sfxSource.PlayOneShot(aquariumDropSuccessSfx, sfxVolume * aquariumDropVolume);
+    }
+
     public void PlaySleepTransitionExtraSfx()
     {
         PlayOneShotSafe(sleepTransitionExtraSfx);
     }
 
-    // Panggil saat mau pindah scene lewat pintu (pakai nama scene)
     public void LoadSceneWithDoorSfx(string targetSceneName)
     {
         if (_isTransitioningScene) return;
         StartCoroutine(DoorTransitionRoutine(targetSceneName, -1));
     }
 
-    // Alternatif jika pindah scene pakai build index
     public void LoadSceneWithDoorSfx(int targetBuildIndex)
     {
         if (_isTransitioningScene) return;
@@ -196,6 +246,7 @@ public class HomeAudioController : MonoBehaviour
     {
         _isTransitioningScene = true;
         SetAquariumOpen(false, playOpenSfx: false);
+        StopWalkSfx();
         PlayOneShotSafe(doorTransitionSfx);
 
         float waitTime = doorTransitionSfx != null
@@ -220,7 +271,10 @@ public class HomeAudioController : MonoBehaviour
     }
 
     [ContextMenu("Test / Walk SFX")]
-    private void DebugWalk() => PlayWalkSfx();
+    private void DebugWalk() => PlayWalkSfx(forceImmediate: true);
+
+    [ContextMenu("Test / Drop Success SFX")]
+    private void DebugDropSuccess() => PlayAquariumDropSuccessSfx();
 
     [ContextMenu("Test / Newspaper SFX")]
     private void DebugNewspaper() => PlayOpenNewspaperSfx();
